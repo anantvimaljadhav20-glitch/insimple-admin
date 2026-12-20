@@ -964,6 +964,8 @@
               '<button class="btn btn-outline btn-sm" data-action="open-test-form" data-id="' + esc(t.id) + '">Edit</button>' +
               '<button class="btn btn-outline btn-sm" data-action="toggle-test-pub" data-id="' + esc(t.id) + '">' + (t.published !== false ? "Unpublish" : "Publish") + '</button>' +
               '<button class="btn btn-outline btn-sm" data-action="dup-test" data-id="' + esc(t.id) + '">Duplicate</button>' +
+              '<button class="btn btn-success btn-sm" data-action="push-test-bank" data-id="' + esc(t.id) + '">Push Bank</button>' +
+
               delBtn("t:" + t.id, "del-test", t.id) +
             '</div>' +
           '</div>';
@@ -1376,6 +1378,34 @@
       else if (a === "toggle-test-pub") {
         var t = catalog.tests.find(function (x) { return x.id === id; });
         if (t) { t.published = t.published === false; persistCatalog("Toggled publish: " + t.titleEn); renderAll(); }
+      } else if (a === "push-test-bank") {
+     var tb = catalog.tests.find(function (x) { return x.id === id; });
+     if (!tb) return;
+     if (!fb.ready || !fb.user) {
+       toast("Sign in to Firebase first in Cloud Sync & Setup.", "err");
+       ui.section = "sync"; renderAll(); return;
+     }
+     var bankQs = (tb.questionIds || [])
+       .map(function (qid) { return catalog.questions.find(function (q) { return q.id === qid; }); })
+       .filter(Boolean);
+     if (!bankQs.length) { toast("Assign questions to this test first.", "err"); return; }
+     try {
+       toast("Uploading " + bankQs.length + " Qs to test_banks...", "ok");
+       await fb.fns.setDoc(fb.fns.doc(fb.db, "test_banks", tb.id), {
+         testId: tb.id,
+         titleEn: tb.titleEn,
+         updatedAt: Date.now(),
+         questions: bankQs
+       });
+       tb.usesTestBank = true;
+       tb.questionCount = bankQs.length;
+       persistCatalog("Pushed test bank for " + tb.titleEn);
+       toast("Live in test_banks/" + tb.id + " (" + bankQs.length + " Qs)!", "ok");
+       renderAll();
+     } catch (e) {
+       toast("Bank upload failed: " + (e.message || "Check Rules"), "err");
+     }
+
       } else if (a === "dup-test") {
         var orig = catalog.tests.find(function (x) { return x.id === id; });
         if (orig) {

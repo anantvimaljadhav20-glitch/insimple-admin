@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Insimple Education — Owner CMS Console (Private)</title>
+  <link rel="manifest" href="manifest.json" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+
+  <!--
+  ===================================================================
+  STEP 1: OPTIONAL CLOUD SYNC CONFIG (SAME KEYS AS index.html!)
+  Paste your Firebase Web App config keys inside the curly braces below.
+  Keep this file PRIVATE — never share the admin.html link with students.
+  ===================================================================
+  -->
+  <script id="insimple-config">
+    window.INSIMPLE_FIREBASE_CONFIG = {
+      apiKey: "PASTE_API_KEY_HERE",
+      authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+      projectId: "PASTE_PROJECT_ID",
+      storageBucket: "PASTE_PROJECT_ID.firebasestorage.app",
+      messagingSenderId: "PASTE_SENDER_ID",
+      appId: "PASTE_APP_ID"
+    };
+  </script>
+
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-soft: #eff6ff;
+      --sidebar: #0f172a;
+      --sidebar-hover: #1e293b;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --light: #64748b;
+      --border: #e2e8f0;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 10px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Kohinoor Devanagari", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+
+    /* Gate Screen */
+    .gate-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 26px 22px;
+      box-shadow: var(--shadow-md);
+    }
+    .gate-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--sidebar);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+
+    /* Layout Shell */
+    .shell { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 248px;
+      background: var(--sidebar);
+      color: #e2e8f0;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform 0.2s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sb-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.55);
+      z-index: 75;
+    }
+    .sb-head {
+      padding: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sb-title { font-size: 15px; font-weight: 800; color: #fff; }
+    .sb-sub { font-size: 11px; color: #94a3b8; }
+    .sb-nav { flex: 1; overflow-y: auto; padding: 10px 8px; display: flex; flex-direction: column; gap: 3px; }
+    .sb-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 9px;
+      color: #cbd5e1;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sb-btn:hover { background: var(--sidebar-hover); color: #fff; }
+    .sb-btn.active { background: var(--primary); color: #fff; }
+    .sb-badge {
+      background: var(--warning);
+      color: #0f172a;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .sb-foot { padding: 12px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 11.5px; color: #94a3b8; }
+
+    .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow);
+    }
+    .tb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .tb-title { font-size: 15.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tb-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
+    .dot.live { background: #10b981; }
+    .dot.local { background: #3b82f6; }
+    .dot.err { background: #ef4444; }
+
+    .content { padding: 14px; max-width: 1100px; width: 100%; margin: 0 auto; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-dark { background: var(--sidebar); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { min-height: 34px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    /* Cards & Grids */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px; box-shadow: var(--shadow); }
+    .kpi-val { font-size: 22px; font-weight: 900; color: var(--primary); line-height: 1.15; }
+    .kpi-lbl { font-size: 11.5px; color: var(--light); font-weight: 700; margin-top: 2px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 15px; font-weight: 800; }
+
+    .item-row {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .item-title { font-size: 14px; font-weight: 800; }
+    .item-meta { font-size: 12px; color: var(--light); font-weight: 600; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .b-blue { background: var(--primary-soft); color: var(--primary); }
+    .b-green { background: var(--success-soft); color: var(--success); }
+    .b-amber { background: var(--warning-soft); color: var(--warning); }
+    .b-red { background: var(--danger-soft); color: var(--danger); }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .field textarea { min-height: 90px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      margin-bottom: 8px;
+    }
+    .toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); flex-shrink: 0; }
+
+    /* Progress / Quota Bar */
+    .meter { height: 10px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin: 6px 0; }
+    .meter-fill { height: 100%; background: var(--success); border-radius: 999px; }
+
+    /* Code box */
+    .code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      line-height: 1.45;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 10px;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    /* Checklist */
+    .q-check-list {
+      max-height: 240px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      background: var(--surface-alt);
+    }
+    .q-check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .q-check-item:last-child { border-bottom: none; }
+
+    /* Subtabs */
+    .subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .subtab { min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .subtab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: rgba(15,23,42,0.6);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 18px 18px 0 0;
+      padding: 18px 16px 26px;
+      box-shadow: var(--shadow-md);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal-title { font-size: 16.5px; font-weight: 800; }
+
+    .toast-wrap {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 140;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: calc(100% - 28px);
+      max-width: 400px;
+      pointer-events: none;
+    }
+    .toast { background: #0f172a; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; text-align: center; box-shadow: var(--shadow-md); }
+    .toast.ok { background: #047857; }
+    .toast.err { background: #b91c1c; }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      border: 1px solid;
+    }
+    .alert-warn { background: var(--warning-soft); border-color: #fcd34d; color: #92400e; }
+    .alert-ok { background: var(--success-soft); border-color: #6ee7b7; color: #065f46; }
+    .alert-info { background: var(--primary-soft); border-color: #93c5fd; color: #1e3a8a; }
+
+    .hidden { display: none !important; }
+
+    @media (min-width: 860px) {
+      .sidebar { position: sticky; top: 0; height: 100vh; transform: none; flex-shrink: 0; }
+      .sb-backdrop, .menu-toggle { display: none !important; }
+      .modal-bg { align-items: center; padding: 20px; }
+      .modal { border-radius: 16px; padding: 22px; }
+      .content { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="gateRoot"></div>
+  <div id="shellRoot" class="hidden">
+    <div class="shell">
+      <div class="sb-backdrop hidden" id="sbBackdrop" data-action="close-menu"></div>
+      <aside class="sidebar" id="sidebar">
+        <div class="sb-head">
+          <div>
+            <div class="sb-title">Insimple CMS</div>
+            <div class="sb-sub">Private Owner Console</div>
+          </div>
+          <button class="btn btn-sm menu-toggle" style="color:#fff;" data-action="close-menu">&#10005;</button>
+        </div>
+        <nav class="sb-nav" id="sbNav"></nav>
+        <div class="sb-foot">
+          <div>Separate from student app.</div>
+          <button class="btn btn-outline btn-sm btn-block" style="margin-top:8px;background:#1e293b;color:#fff;border-color:#334155;" data-action="lock-console">Lock Console</button>
+        </div>
+      </aside>
+
+      <div class="main-col">
+        <header class="topbar">
+          <div class="tb-left">
+            <button class="btn btn-outline btn-sm menu-toggle" data-action="open-menu" aria-label="Open menu">&#9776;</button>
+            <div class="tb-title" id="pageTitle">Dashboard</div>
+          </div>
+          <div class="tb-right">
+            <span class="pill" id="syncPill"><span class="dot local" id="syncDot"></span><span id="syncTxt">Local</span></span>
+            <button class="btn btn-primary btn-sm" data-action="push-live">Push Live</button>
+          </div>
+        </header>
+        <main class="content" id="cmsMain"></main>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* ===== SHARED CONTRACT WITH index.html ===== */
+    var KEY_CATALOG = "INSIMPLE_CATALOG_V2";
+    var KEY_PAYMENTS = "INSIMPLE_PAYMENTS_V2";
+    var KEY_AUDIT = "INSIMPLE_AUDIT_V2";
+    var KEY_OWNER = "INSIMPLE_OWNER_CFG_V2";
+    var KEY_FB_OVERRIDE = "INSIMPLE_FB_CONFIG_V2";
+    var CHANNEL_NAME = "insimple_education_sync_v2";
+    var FB_SDK_VER = "13.5.1";
+
+    /* ===== SEED CATALOG (EXACT MATCH WITH index.html) ===== */
+    function buildDefaultCatalog() {
+      return {
+        schemaVersion: 2,
+        updatedAt: 1766131200000,
+        branding: {
+          appName: "Insimple Education",
+          taglineEn: "MPSC • Group B & C • Police Bharti",
+          taglineMr: "एमपीएससी • गट ब व क • पोलीस भरती",
+          primaryColor: "#1e40af",
+          announcementEnabled: true,
+          announcementEn: "Free Bilingual Mock Tests for MPSC Group B & C and Police Bharti 2026 are LIVE!",
+          announcementMr: "एमपीएससी गट ब व क आणि पोलीस भरती २०२६ मोफत द्विभाषिक मॉक टेस्ट आता उपलब्ध!",
+          announcementColor: "#1e40af"
+        },
+        settings: {
+          maintenanceMode: false,
+          maintenanceMessage: "We are updating new tests and study notes. Please check back in a few minutes.",
+          supportEmail: "support@insimpleeducation.in",
+          supportPhone: "+91 98000 00000",
+          whatsappNumber: "919800000000",
+          telegramLink: "https://t.me/",
+          upiId: "insimple@upi",
+          upiPayeeName: "Insimple Education",
+          adsEnabled: true,
+          adsenseNote: "Responsive Display Ad Slot — Connect AdSense publisher ID when live."
+        },
+        featureFlags: {
+          bilingualToggle: true,
+          leaderboard: true,
+          currentAffairs: true,
+          passProLock: true,
+          manualUpi: true,
+          coupons: true
+        },
+        questions: [
+          { id: "q1", exam: "mpsc", subject: "Polity", difficulty: "Easy", qEn: "On which date did the Constitution of India come into force?", qMr: "भारतीय राज्यघटना कोणत्या तारखेपासून अंमलात आली?", optionsEn: ["26 November 1949","26 January 1950","15 August 1947","26 January 1949"], optionsMr: ["२६ नोव्हेंबर १९४९","२६ जानेवारी १९५०","१५ ऑगस्ट १९४७","२६ जानेवारी १९४९"], answer: 1, expEn: "The Constitution was adopted on 26 November 1949 and came into force on 26 January 1950 (Republic Day).", expMr: "राज्यघटना २६ नोव्हेंबर १९४९ रोजी स्वीकारली गेली आणि २६ जानेवारी १९५० (प्रजासत्ताक दिन) पासून अंमलात आली." },
+          { id: "q2", exam: "mpsc", subject: "Polity", difficulty: "Medium", qEn: "Which Article did Dr. B. R. Ambedkar call the 'Heart and Soul' of the Indian Constitution?", qMr: "डॉ. बाबासाहेब आंबेडकर यांनी कोणत्या कलमाला भारतीय राज्यघटनेचा 'हृदय आणि आत्मा' म्हटले आहे?", optionsEn: ["Article 14","Article 19","Article 32","Article 21"], optionsMr: ["कलम १४","कलम १९","कलम ३२","कलम २१"], answer: 2, expEn: "Article 32 guarantees the Right to Constitutional Remedies, enabling citizens to approach the Supreme Court directly.", expMr: "कलम ३२ घटनात्मक उपाययोजनांचा अधिकार देते, ज्याद्वारे नागरिक थेट सर्वोच्च न्यायालयात दाद मागू शकतात." },
+          { id: "q3", exam: "groupbc", subject: "Polity", difficulty: "Medium", qEn: "Which Constitutional Amendment lowered the voting age in India from 21 to 18 years?", qMr: "कोणत्या घटनादुरुस्तीने भारतातील मतदानाचे वय २१ वरून १८ वर्षे करण्यात आले?", optionsEn: ["42nd Amendment","44th Amendment","61st Amendment","73rd Amendment"], optionsMr: ["४२ वी घटनादुरुस्ती","४४ वी घटनादुरुस्ती","६१ वी घटनादुरुस्ती","७३ वी घटनादुरुस्ती"], answer: 2, expEn: "The 61st Constitutional Amendment Act, 1988 (enforced in March 1989) reduced the voting age to 18 years.", expMr: "६१ व्या घटनादुरुस्ती कायद्यान्वये (१९८८, अंमलबजावणी १९८९) मतदानाचे वय १८ वर्षे केले गेले." },
+          { id: "q4", exam: "mpsc", subject: "Polity", difficulty: "Easy", qEn: "Which Amendment gave constitutional status to Panchayati Raj institutions in India?", qMr: "भारतात पंचायत राज संस्थांना घटनात्मक दर्जा कोणत्या घटनादुरुस्तीने मिळाला?", optionsEn: ["73rd Amendment, 1992","74th Amendment, 1992","52nd Amendment, 1985","86th Amendment, 2002"], optionsMr: ["७३ वी घटनादुरुस्ती, १९९२","७४ वी घटनादुरुस्ती, १९९२","५२ वी घटनादुरुस्ती, १९८५","८६ वी घटनादुरुस्ती, २००२"], answer: 0, expEn: "The 73rd Amendment (1992) added Part IX and the 11th Schedule for Panchayati Raj; the 74th covers urban local bodies.", expMr: "७३ व्या घटनादुरुस्तीने (१९९२) पंचायत राजसाठी भाग ९ आणि ११ वे परिशिष्ट जोडले; ७४ वी दुरुस्ती नागरी स्थानिक स्वराज्य संस्थांशी संबंधित आहे." },
+          { id: "q5", exam: "police", subject: "Polity", difficulty: "Easy", qEn: "In which year was the Right to Information (RTI) Act enacted in India?", qMr: "भारतात माहितीचा अधिकार (RTI) कायदा कोणत्या वर्षी लागू झाला?", optionsEn: ["2002","2005","2007","2010"], optionsMr: ["२००२","२००५","२००७","२०१०"], answer: 1, expEn: "The RTI Act, 2005 came into full force on 12 October 2005.", expMr: "माहितीचा अधिकार कायदा २००५, १२ ऑक्टोबर २००५ रोजी पूर्णपणे लागू झाला." },
+          { id: "q6", exam: "groupbc", subject: "History", difficulty: "Easy", qEn: "Who was the first Chief Minister of Maharashtra after its formation on 1 May 1960?", qMr: "१ मे १९६० रोजी महाराष्ट्र राज्याच्या स्थापनेनंतर पहिले मुख्यमंत्री कोण होते?", optionsEn: ["Vasantrao Naik","Yashwantrao Chavan","Marotrao Kannamwar","Shankarrao Chavan"], optionsMr: ["वसंतराव नाईक","यशवंतराव चव्हाण","मारोतराव कन्नमवार","शंकरराव चव्हाण"], answer: 1, expEn: "Yashwantrao Chavan served as the first Chief Minister of Maharashtra (1960–1962).", expMr: "यशवंतराव चव्हाण हे महाराष्ट्राचे पहिले मुख्यमंत्री (१९६०–१९६२) होते." },
+          { id: "q7", exam: "mpsc", subject: "History", difficulty: "Easy", qEn: "Who founded the Satyashodhak Samaj in Pune in 1873?", qMr: "१८७३ मध्ये पुण्यात सत्यशोधक समाजाची स्थापना कोणी केली?", optionsEn: ["Gopal Ganesh Agarkar","Mahatma Jyotirao Phule","Mahadev Govind Ranade","Rajarshi Shahu Maharaj"], optionsMr: ["गोपाळ गणेश आगरकर","महात्मा जोतीराव फुले","महादेव गोविंद रानडे","राजर्षी शाहू महाराज"], answer: 1, expEn: "Mahatma Jyotirao Phule founded Satyashodhak Samaj on 24 September 1873 to promote equality and social justice.", expMr: "महात्मा जोतीराव फुले यांनी २४ सप्टेंबर १८७३ रोजी समता आणि सामाजिक न्यायासाठी सत्यशोधक समाजाची स्थापना केली." },
+          { id: "q8", exam: "police", subject: "History", difficulty: "Easy", qEn: "Who opened the first school for girls in Pune in 1848 and is revered as India's first woman teacher?", qMr: "१८४८ मध्ये पुण्यात मुलींची पहिली शाळा सुरू करून भारतातील पहिल्या महिला शिक्षिका कोण ठरल्या?", optionsEn: ["Pandita Ramabai","Savitribai Phule","Tarabai Shinde","Anandibai Joshi"], optionsMr: ["पंडिता रमाबाई","सावित्रीबाई फुले","ताराबाई शिंदे","आनंदीबाई जोशी"], answer: 1, expEn: "Savitribai Phule, alongside Mahatma Phule, started the first girls' school at Bhide Wada in Pune in 1848.", expMr: "महात्मा फुले यांच्यासोबत सावित्रीबाई फुले यांनी १८४८ मध्ये पुण्यातील भिडे वाड्यात मुलींची पहिली शाळा सुरू केली." },
+          { id: "q9", exam: "groupbc", subject: "History", difficulty: "Easy", qEn: "Who wrote the famous book 'Gita Rahasya' while imprisoned in Mandalay?", qMr: "मंडालेच्या तुरुंगात असताना 'गीता रहस्य' हा प्रसिद्ध ग्रंथ कोणी लिहिला?", optionsEn: ["Swami Vivekananda","Lokmanya Bal Gangadhar Tilak","Mahatma Gandhi","Gopal Krishna Gokhale"], optionsMr: ["स्वामी विवेकानंद","लोकमान्य बाळ गंगाधर टिळक","महात्मा गांधी","गोपाळ कृष्ण गोखले"], answer: 1, expEn: "Lokmanya Tilak authored 'Gita Rahasya' in Marathi during his 6-year imprisonment in Mandalay (Burma).", expMr: "लोकमान्य टिळकांनी मंडाले (म्यानमार) येथील ६ वर्षांच्या कारावासात 'गीता रहस्य' हा ग्रंथ लिहिला." },
+          { id: "q10", exam: "police", subject: "Geography", difficulty: "Easy", qEn: "Which is the highest peak in Maharashtra?", qMr: "महाराष्ट्रातील सर्वोच्च शिखर कोणते आहे?", optionsEn: ["Salher","Mahabaleshwar","Kalsubai","Harishchandragad"], optionsMr: ["साल्हेर","महाबळेश्वर","कळसूबाई","हरिश्चंद्रगड"], answer: 2, expEn: "Kalsubai (1,646 m) in Ahilyanagar district is the highest peak in Maharashtra.", expMr: "अहिल्यानगर जिल्ह्यातील कळसूबाई (१,६४६ मीटर) हे महाराष्ट्रातील सर्वोच्च शिखर आहे." },
+          { id: "q11", exam: "groupbc", subject: "Geography", difficulty: "Easy", qEn: "Which river is widely called 'Dakshin Ganga' (Ganga of the South)?", qMr: "कोणत्या नदीला 'दक्षिण गंगा' (वृद्ध गंगा) म्हणून ओळखले जाते?", optionsEn: ["Krishna","Tapi","Godavari","Narmada"], optionsMr: ["कृष्णा","तापी","गोदावरी","नर्मदा"], answer: 2, expEn: "Originating at Trimbakeshwar (Nashik), the Godavari is peninsular India's longest river and is called Dakshin Ganga.", expMr: "त्र्यंबकेश्वर (नाशिक) येथे उगम पावणारी गोदावरी ही दक्षिण भारतातील सर्वात लांब नदी असून तिला दक्षिण गंगा म्हणतात." },
+          { id: "q12", exam: "mpsc", subject: "Geography", difficulty: "Medium", qEn: "Lonar Lake in Buldhana district of Maharashtra was formed due to:", qMr: "बुलढाणा जिल्ह्यातील लोणार सरोवर कशामुळे तयार झाले आहे?", optionsEn: ["Glacial erosion","Meteorite impact","River meandering","Sand dune barrier"], optionsMr: ["हिमनदीची झीज","उल्कापात","नदीचे वळण","वाळूचे बांध"], answer: 1, expEn: "Lonar Crater Lake is a saline, alkaline lake formed by a hyper-velocity meteorite impact on the Deccan basalt plateau.", expMr: "लोणार सरोवर हे दख्खनच्या बेसॉल्ट पठारावर उल्कापातामुळे तयार झालेले खाऱ्या पाण्याचे सरोवर आहे." },
+          { id: "q13", exam: "groupbc", subject: "Geography", difficulty: "Easy", qEn: "How many administrative divisions (Prashaskiya Vibhag) does Maharashtra currently have?", qMr: "महाराष्ट्रात सध्या एकूण किती प्रशासकीय विभाग आहेत?", optionsEn: ["4","5","6","7"], optionsMr: ["४","५","६","७"], answer: 2, expEn: "Maharashtra has 6 administrative divisions: Konkan, Pune, Nashik, Chhatrapati Sambhajinagar, Amravati, and Nagpur.", expMr: "महाराष्ट्रात ६ प्रशासकीय विभाग आहेत: कोकण, पुणे, नाशिक, छत्रपती संभाजीनगर, अमरावती आणि नागपूर." },
+          { id: "q14", exam: "mpsc", subject: "Economics", difficulty: "Easy", qEn: "When was the Reserve Bank of India (RBI) established?", qMr: "भारतीय रिझर्व्ह बँकेची (RBI) स्थापना केव्हा झाली?", optionsEn: ["1 April 1935","1 January 1949","15 August 1947","1 April 1950"], optionsMr: ["१ एप्रिल १९३५","१ जानेवारी १९४९","१५ ऑगस्ट १९४७","१ एप्रिल १९५०"], answer: 0, expEn: "RBI was established on 1 April 1935 under the RBI Act, 1934, and was nationalised on 1 January 1949.", expMr: "RBI ची स्थापना १ एप्रिल १९३५ रोजी झाली आणि तिचे राष्ट्रीयीकरण १ जानेवारी १९४९ रोजी झाले." },
+          { id: "q15", exam: "groupbc", subject: "Science", difficulty: "Easy", qEn: "Scurvy is caused by the deficiency of which vitamin?", qMr: "स्कर्व्ही (Scurvy) हा रोग कोणत्या जीवनसत्त्वाच्या अभावामुळे होतो?", optionsEn: ["Vitamin A","Vitamin B1","Vitamin C","Vitamin D"], optionsMr: ["जीवनसत्त्व अ","जीवनसत्त्व ब१","जीवनसत्त्व क","जीवनसत्त्व ड"], answer: 2, expEn: "Vitamin C (ascorbic acid) deficiency causes scurvy (bleeding gums, weakness).", expMr: "जीवनसत्त्व क (ॲस्कॉर्बिक आम्ल) च्या कमतरतेमुळे स्कर्व्ही हा रोग होतो." },
+          { id: "q16", exam: "police", subject: "Science", difficulty: "Easy", qEn: "What is the SI unit of Electric Current?", qMr: "विद्युतधारेचे (Electric Current) एस.आय. (SI) एकक कोणते आहे?", optionsEn: ["Volt","Ohm","Ampere","Watt"], optionsMr: ["व्होल्ट","ओहम","अँपिअर","वॅट"], answer: 2, expEn: "Ampere (A) measures electric current; Volt measures potential difference, Ohm measures resistance, Watt measures power.", expMr: "अँपिअर हे विद्युतधारेचे एकक आहे; व्होल्ट (विभवांतर), ओहम (रोध) आणि वॅट (शक्ती) यांची एकके आहेत." },
+          { id: "q17", exam: "police", subject: "Maths", difficulty: "Easy", qEn: "A 150 m long train passes an electric pole in 15 seconds. What is its speed in km/h?", qMr: "१५० मीटर लांबीची आगगाडी एका विजेच्या खांबाला १५ सेकंदात ओलांडते, तर तिचा ताशी वेग किती किमी/तास असेल?", optionsEn: ["30 km/h","36 km/h","45 km/h","54 km/h"], optionsMr: ["३० किमी/तास","३६ किमी/तास","४५ किमी/तास","५४ किमी/तास"], answer: 1, expEn: "Speed = 150 ÷ 15 = 10 m/s. Convert to km/h: 10 × (18/5) = 36 km/h.", expMr: "वेग = १५० ÷ १५ = १० मी/से. किमी/तास मध्ये: १० × (१८/५) = ३६ किमी/तास." },
+          { id: "q18", exam: "groupbc", subject: "Maths", difficulty: "Easy", qEn: "Find the Simple Interest on ₹4,000 at 5% per annum for 3 years.", qMr: "₹४,००० मुदलाचे द.सा.द.शे. ५% दराने ३ वर्षांचे सरळव्याज किती होईल?", optionsEn: ["₹500","₹600","₹650","₹750"], optionsMr: ["₹५००","₹६००","₹६५०","₹७५०"], answer: 1, expEn: "SI = (P × R × T) / 100 = (4000 × 5 × 3) / 100 = ₹600.", expMr: "सरळव्याज = (मुदल × दर × काळ) / १०० = (४००० × ५ × ३) / १०० = ₹६००." },
+          { id: "q19", exam: "police", subject: "Maths", difficulty: "Easy", qEn: "An item bought for ₹500 is sold for ₹600. What is the profit percentage?", qMr: "₹५०० ला खरेदी केलेली वस्तू ₹६०० ला विकली, तर शेकडा नफा किती?", optionsEn: ["10%","16.66%","20%","25%"], optionsMr: ["१०%","१६.६६%","२०%","२५%"], answer: 2, expEn: "Profit = 600 - 500 = ₹100. Profit % = (100 / 500) × 100 = 20%.", expMr: "नफा = ६०० - ५०० = ₹१००. शेकडा नफा = (१०० / ५००) × १०० = २०%." },
+          { id: "q20", exam: "groupbc", subject: "Reasoning", difficulty: "Easy", qEn: "Find the next number in the series: 2, 6, 12, 20, 30, ?", qMr: "पुढील संख्यामालिकेतील प्रश्नचिन्हाच्या जागी कोणती संख्या येईल? २, ६, १२, २०, ३०, ?", optionsEn: ["38","40","42","44"], optionsMr: ["३८","४०","४२","४४"], answer: 2, expEn: "Differences increase by 2 each step: +4, +6, +8, +10, +12. So 30 + 12 = 42.", expMr: "क्रमाने फरक +४, +६, +८, +१० असा वाढत जातो. म्हणून ३० + १२ = ४२." },
+          { id: "q21", exam: "police", subject: "Reasoning", difficulty: "Easy", qEn: "If CAT = 24 (C=3, A=1, T=20), then DOG = ?", qMr: "जर CAT = २४ (C=३, A=१, T=२०) असे लिहिले जाते, तर DOG = किती?", optionsEn: ["24","26","28","30"], optionsMr: ["२४","२६","२८","३०"], answer: 1, expEn: "D=4, O=15, G=7. Sum = 4 + 15 + 7 = 26.", expMr: "D=४, O=१५, G=७. बेरीज = ४ + १५ + ७ = २६." },
+          { id: "q22", exam: "police", subject: "Marathi Grammar", difficulty: "Medium", qEn: "Identify the Prayog (voice): 'रामाने रावणाला मारले.'", qMr: "'रामाने रावणाला मारले.' या वाक्यातील प्रयोग ओळखा.", optionsEn: ["कर्तरी प्रयोग","कर्मणी प्रयोग","भावे प्रयोग","मिश्र प्रयोग"], optionsMr: ["कर्तरी प्रयोग","कर्मणी प्रयोग","भावे प्रयोग","मिश्र प्रयोग"], answer: 2, expEn: "Both subject ('रामाने') and object ('रावणाला') take vibhakti pratyay, and the verb 'मारले' stays third-person singular neuter — this is भावे प्रयोग (सकर्मक भावे).", expMr: "कर्ता (रामाने) आणि कर्म (रावणाला) दोन्ही सप्रत्ययी असून क्रियापद (मारले) तृतीयपुरुषी नपुंसकलिंगी एकवचनी आहे — म्हणून हा सकर्मक भावे प्रयोग आहे." },
+          { id: "q23", exam: "police", subject: "Marathi Grammar", difficulty: "Easy", qEn: "Which of the following is NOT a synonym for 'कमळ' (Lotus)?", qMr: "'कमळ' या शब्दाचा समानार्थी शब्द खालीलपैकी कोणता नाही?", optionsEn: ["पंकज","राजीव","अंबुज","जलद"], optionsMr: ["पंकज","राजीव","अंबुज","जलद"], answer: 3, expEn: "'जलद' means cloud (ढग), whereas पंकज, राजीव, अंबुज, and जलज all mean lotus (कमळ).", expMr: "'जलद' म्हणजे ढग. पंकज, राजीव, अंबुज आणि जलज हे सर्व कमळ या शब्दाचे समानार्थी शब्द आहेत." },
+          { id: "q24", exam: "police", subject: "Marathi Grammar", difficulty: "Easy", qEn: "Identify the tense (काळ): 'मी दररोज अभ्यास करतो.'", qMr: "'मी दररोज अभ्यास करतो.' या वाक्यातील काळ ओळखा.", optionsEn: ["साधा वर्तमानकाळ","चालू वर्तमानकाळ","पूर्ण वर्तमानकाळ","रीती भूतकाळ"], optionsMr: ["साधा वर्तमानकाळ","चालू वर्तमानकाळ","पूर्ण वर्तमानकाळ","रीती भूतकाळ"], answer: 0, expEn: "'करतो' shows a simple/habitual present action — साधा वर्तमानकाळ.", expMr: "'करतो' हे क्रियापद साधा वर्तमानकाळ दर्शवते." },
+          { id: "q25", exam: "police", subject: "Marathi Grammar", difficulty: "Medium", qEn: "Identify the Samas (compound): 'आजीवन' (जीवनापर्यंत).", qMr: "'आजीवन' (जीवनापर्यंत) या शब्दाचा समास ओळखा.", optionsEn: ["अव्ययीभाव समास","तत्पुरुष समास","द्वंद्व समास","बहुव्रीही समास"], optionsMr: ["अव्ययीभाव समास","तत्पुरुष समास","द्वंद्व समास","बहुव्रीही समास"], answer: 0, expEn: "Since the prefix 'आ' (first word) is prominent and forms an indeclinable adverbial word, 'आजीवन' is अव्ययीभाव समास.", expMr: "पहिले पद 'आ' हे अव्यय असून ते प्रधान असल्याने 'आजीवन' हा अव्ययीभाव समास आहे." },
+          { id: "q26", exam: "police", subject: "GK", difficulty: "Easy", qEn: "Where is the headquarters of the Maharashtra Police force located?", qMr: "महाराष्ट्र पोलीस दलाचे मुख्यालय कोठे आहे?", optionsEn: ["Pune","Nagpur","Mumbai","Nashik"], optionsMr: ["पुणे","नागपूर","मुंबई","नाशिक"], answer: 2, expEn: "The Maharashtra Police headquarters (DGP Office) is located in Colaba, Mumbai.", expMr: "महाराष्ट्र पोलीस दलाचे मुख्यालय (पोलीस महासंचालक कार्यालय) कुलाबा, मुंबई येथे आहे." }
+        ],
+        tests: [
+          { id: "t_police_free", exam: "police", isPro: false, published: true, titleEn: "Police Bharti Rapid Mock Test 1", titleMr: "पोलीस भरती जलद सराव चाचणी १", descEn: "Marathi grammar, maths, reasoning & Maharashtra GK. No negative marking.", descMr: "मराठी व्याकरण, अंकगणित, बुद्धिमत्ता आणि महाराष्ट्र सामान्य ज्ञान. निगेटिव्ह मार्किंग नाही.", durationMin: 15, marksCorrect: 1, marksWrong: 0, questionIds: ["q5","q8","q10","q16","q17","q19","q21","q22","q23","q24","q25","q26"] },
+          { id: "t_groupbc_free", exam: "groupbc", isPro: false, published: true, titleEn: "MPSC Group B & C Prelims Mini-Mock", titleMr: "एमपीएससी गट ब व क पूर्व मिनी-मॉक", descEn: "Official 1/4 negative marking (-0.25) across Polity, History, Geography, Maths & Science.", descMr: "अधिकृत १/४ निगेटिव्ह मार्किंग (-०.२५) राज्यशास्त्र, इतिहास, भूगोल, गणित आणि विज्ञानासह.", durationMin: 12, marksCorrect: 1, marksWrong: 0.25, questionIds: ["q3","q6","q9","q11","q13","q15","q18","q20"] },
+          { id: "t_mpsc_pro", exam: "mpsc", isPro: true, published: true, titleEn: "MPSC Rajyaseva GS Power Test", titleMr: "एमपीएससी राज्यसेवा GS पॉवर टेस्ट", descEn: "2 marks per question with 1/4 negative marking (-0.50). High-yield Constitution, History & Economy.", descMr: "प्रत्येक प्रश्नाला २ गुण, १/४ निगेटिव्ह मार्किंग (-०.५०). राज्यघटना, इतिहास आणि अर्थशास्त्र.", durationMin: 15, marksCorrect: 2, marksWrong: 0.5, questionIds: ["q1","q2","q3","q4","q7","q12","q14","q15"] },
+          { id: "t_marathi_free", exam: "police", isPro: false, published: true, titleEn: "Marathi Grammar Drill (व्याकरण सराव)", titleMr: "मराठी व्याकरण विशेष सराव चाचणी", descEn: "Sharpen Prayog, Samas, Kaal & Vocabulary — essential for Police Bharti & MPSC Mains.", descMr: "प्रयोग, समास, काळ आणि शब्दसंग्रह यावरील अचूक सराव चाचणी.", durationMin: 8, marksCorrect: 1, marksWrong: 0, questionIds: ["q22","q23","q24","q25"] }
+        ],
+        notes: [
+          { id: "n1", exam: "mpsc", subject: "Polity", isPro: false, published: true, titleEn: "Must-Know Articles of Indian Constitution", titleMr: "भारतीय राज्यघटनेतील महत्त्वाची कलमे", pdfUrl: "", contentEn: "QUICK REVISION SHEET\n• Art. 14: Equality before law\n• Art. 17: Abolition of untouchability\n• Art. 19: Six fundamental freedoms\n• Art. 21: Protection of life and personal liberty\n• Art. 21A: Free & compulsory education (6–14 yrs, 86th Amendment)\n• Art. 32: Right to Constitutional Remedies (Heart & Soul)\n• Art. 44: Uniform Civil Code (DPSP)\n• Art. 51A: Fundamental Duties (42nd Amendment, 1976)\n• Art. 61: Impeachment of President\n• Art. 352 / 356 / 360: National, State, Financial Emergency.", contentMr: "जलद उजळणी तक्ता\n• कलम १४: कायद्यासमोर समानता\n• कलम १७: अस्पृश्यता निवारण\n• कलम १९: सहा मूलभूत स्वातंत्र्ये\n• कलम २१: जीवित व व्यक्तिगत स्वातंत्र्य\n• कलम २१A: मोफत व सक्तीचे शिक्षण (६ ते १४ वर्षे, ८६ वी दुरुस्ती)\n• कलम ३२: घटनात्मक उपाययोजनांचा अधिकार (हृदय व आत्मा)\n• कलम ४४: समान नागरी कायदा\n• कलम ५१A: मूलभूत कर्तव्ये (४२ वी घटनादुरुस्ती, १९७६)\n• कलम ६१: राष्ट्रपतींवरील महाभियोग\n• कलम ३५२ / ३५६ / ३६०: राष्ट्रीय, राज्य आणि आर्थिक आणीबाणी." },
+          { id: "n2", exam: "police", subject: "Maharashtra GK", isPro: false, published: true, titleEn: "Maharashtra Administrative Divisions & Peaks", titleMr: "महाराष्ट्राचे ६ प्रशासकीय विभाग व प्रमुख शिखरे", pdfUrl: "", contentEn: "6 ADMINISTRATIVE DIVISIONS (36 Districts):\n1. Konkan (7)  2. Pune (5)  3. Nashik (5)\n4. Chhatrapati Sambhajinagar (8)  5. Amravati (5)  6. Nagpur (6)\n\nTOP 5 PEAKS IN MAHARASHTRA:\n• Kalsubai — 1,646 m (Ahilyanagar)\n• Salher — 1,567 m (Nashik)\n• Mahabaleshwar — 1,438 m (Satara)\n• Harishchandragad — 1,424 m (Ahilyanagar)\n• Saptashrungi — 1,416 m (Nashik)\n\nEXAM PATTERN REMINDER:\nPolice Bharti written paper: 100 Qs | 100 Marks | 90 Min | No Negative Marking | Minimum 40% to qualify.", contentMr: "६ प्रशासकीय विभाग (३६ जिल्हे):\n१. कोकण (७)  २. पुणे (५)  ३. नाशिक (५)\n४. छत्रपती संभाजीनगर (८)  ५. अमरावती (५)  ६. नागपूर (६)\n\nप्रमुख ५ शिखरे:\n• कळसूबाई — १,६४६ मी (अहिल्यानगर)\n• साल्हेर — १,५६७ मी (नाशिक)\n• महाबळेश्वर — १,४३८ मी (सातारा)\n• हरिश्चंद्रगड — १,४२४ मी (अहिल्यानगर)\n• सप्तशृंगी — १,४१६ मी (नाशिक)\n\nपरीक्षा स्वरूप:\nपोलीस भरती लेखी परीक्षा: १०० प्रश्न | १०० गुण | ९० मिनिटे | निगेटिव्ह मार्किंग नाही | किमान ४०% पात्रता." },
+          { id: "n3", exam: "groupbc", subject: "Maths", isPro: true, published: true, titleEn: "Fast Arithmetic Formulas (Shortcuts)", titleMr: "अंकगणित जलद सूत्रे (शॉर्टकट्स)", pdfUrl: "", contentEn: "SPEED & TRAIN:\n• km/h → m/s: multiply by 5/18\n• m/s → km/h: multiply by 18/5\n\nPERCENTAGE & PROFIT/LOSS:\n• Profit % = (Profit ÷ Cost Price) × 100\n• Loss % = (Loss ÷ Cost Price) × 100\n• Successive % change: A + B + (AB ÷ 100)\n\nSIMPLE INTEREST:\n• SI = (P × R × T) ÷ 100\n• Amount = P + SI\n\nNEGATIVE MARKING TIP (MPSC):\nWith 1/4 negative marking, eliminating 2 options gives positive expected value (+0.375 on a 1-mark Q). Leave completely blind guesses blank.", contentMr: "वेग व आगगाडी:\n• किमी/तास → मी/से: ५/१८ ने गुणा\n• मी/से → किमी/तास: १८/५ ने गुणा\n\nशेकडेवारी व नफा-तोटा:\n• शेकडा नफा = (नफा ÷ खरेदी किंमत) × १००\n• शेकडा तोटा = (तोटा ÷ खरेदी किंमत) × १००\n• सलग शेकडा बदल: A + B + (AB ÷ १००)\n\nसरळव्याज:\n• सरळव्याज = (मुदल × दर × काळ) ÷ १००\n\nनिगेटिव्ह मार्किंग टिप:\n१/४ निगेटिव्ह मार्किंगमध्ये जर २ पर्याय खात्रीने बाद करता आले तर अंदाज घेणे फायदेशीर ठरते; पूर्णपणे अज्ञात प्रश्न सोडून द्यावा." }
+        ],
+        currentAffairs: [
+          { id: "ca1", date: "Dec 2026", exam: "mpsc", titleEn: "MPSC Combined Prelims Prep Focus", titleMr: "एमपीएससी संयुक्त पूर्व परीक्षा सराव सूचना", bodyEn: "Focus on PYQs from Maharashtra History, Polity Amendments (42nd, 44th, 61st, 73rd, 74th, 86th), and Economics basics.", bodyMr: "महाराष्ट्र इतिहास, महत्त्वाच्या घटनादुरुस्त्या (४२, ४४, ६१, ७३, ७४, ८६) आणि मूलभूत अर्थशास्त्राचे मागील प्रश्न अवश्य सोडवा." },
+          { id: "ca2", date: "Dec 2026", exam: "police", titleEn: "Police Bharti Merit Calculation Formula", titleMr: "पोलीस भरती अंतिम गुणवत्ता यादी सूत्र", bodyEn: "Final merit for Police Constable (Shipai) = 50 Marks PET + 100 Marks Written Exam (Total 150 Marks). Minimum 50% in PET & 40% in Written required.", bodyMr: "पोलीस शिपाई अंतिम मेरिट = ५० गुण मैदानी चाचणी + १०० गुण लेखी परीक्षा (एकूण १५० गुण). मैदानीत किमान ५०% व लेखीत ४०% आवश्यक." }
+        ],
+        customModules: [
+          { id: "cm1", type: "tip", enabled: true, order: 1, badgeEn: "STUDY TIP", badgeMr: "अभ्यास टिप", titleEn: "Daily 20-Minute Mistakes Revision", titleMr: "रोज २० मिनिटे चुकांची उजळणी", descEn: "Every wrong MCQ from your mock tests is automatically saved in the Revise tab so you never repeat the same mistake.", descMr: "तुमच्या टेस्टमधील प्रत्येक चुकीचा प्रश्न आपोआप 'उजळणी' विभागात सेव्ह होतो, त्यामुळे तीच चूक पुन्हा होत नाही.", ctaEn: "Open Revise", ctaMr: "उजळणी उघडा", url: "#revise" }
+        ],
+        plans: [
+          { id: "p_monthly", nameEn: "Monthly Starter Pass", nameMr: "मासिक स्टार्टर पास", price: 99, mrp: 199, durationDays: 30, popular: false, active: true, featuresEn: ["Unlock all Pass Pro Mock Tests","Ad-free clean experience","All Maths & GS Short Notes"], featuresMr: ["सर्व पास प्रो मॉक टेस्ट अनलॉक","जाहिरातमुक्त स्वच्छ अनुभव","सर्व गणित व GS शॉर्ट नोट्स"] },
+          { id: "p_annual", nameEn: "Pass Pro Annual (Best Value)", nameMr: "पास प्रो वार्षिक (सर्वोत्तम)", price: 299, mrp: 799, durationDays: 365, popular: true, active: true, featuresEn: ["365 Days full MPSC + Group B/C + Police Bharti","Zero Ads + All Future Mock Tests","Priority Doubt & PDF Updates","Bilingual Explanations"], featuresMr: ["३६५ दिवस पूर्ण एमपीएससी + गट ब/क + पोलीस भरती","जाहिरातमुक्त + सर्व नवीन टेस्ट","प्राधान्य नोट्स व PDF अपडेट्स","द्विभाषिक स्पष्टीकरणे"] }
+        ],
+        coupons: [
+          { code: "INSIMPLE20", type: "percent", value: 20, active: true, desc: "20% Launch Discount" },
+          { code: "POLICE50", type: "flat", value: 50, active: true, desc: "₹50 Off for Aspirants" }
+        ],
+        unlockCodes: []
+      };
+    }
+
+    /* ===== UTILITIES ===== */
+    function loadLS(k, fb) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
+    function saveLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function esc(s) {
+      return String(s === null || s === undefined ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function toast(msg, kind) {
+      var w = document.getElementById("toastWrap");
+      if (!w) return;
+      var el = document.createElement("div");
+      el.className = "toast" + (kind ? " " + kind : "");
+      el.textContent = msg;
+      w.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2900);
+    }
+    function uid(prefix) { return prefix + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+    function downloadJson(filename, obj) {
+      var blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+    function copyText(txt, okMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { toast(okMsg || "Copied!", "ok"); }).catch(function () { toast("Select text manually to copy."); });
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); toast(okMsg || "Copied!", "ok"); } catch (e) { toast("Copy manually."); }
+        document.body.removeChild(ta);
+      }
+    }
+    function getActiveFbConfig() {
+      var ov = loadLS(KEY_FB_OVERRIDE, null);
+      if (ov && ov.apiKey && ov.projectId && String(ov.apiKey).indexOf("PASTE_") !== 0) return ov;
+      var wc = window.INSIMPLE_FIREBASE_CONFIG;
+      if (wc && wc.apiKey && wc.projectId && String(wc.apiKey).indexOf("PASTE_") !== 0) return wc;
+      return null;
+    }
+    function parseFirebaseSnippet(raw) {
+      var out = {};
+      var keys = ["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"];
+      keys.forEach(function (k) {
+        var re = new RegExp(k + '\\s*["\']?\\s*[:=]\\s*["\']([^"\']+)["\']');
+        var m = raw.match(re);
+        if (m) out[k] = m[1].trim();
+      });
+      return out.apiKey && out.projectId ? out : null;
+    }
+    function catalogSizeKB() {
+      try { return Math.round((new Blob([JSON.stringify(catalog)]).size / 1024) * 10) / 10; }
+      catch (e) { return Math.round((JSON.stringify(catalog).length / 1024) * 10) / 10; }
+    }
+
+    /* ===== STATE ===== */
+    var ownerCfg = loadLS(KEY_OWNER, { passcode: "admin123", ownerEmail: "your-owner-email@gmail.com" });
+    var catalog = loadLS(KEY_CATALOG, null);
+    if (!catalog || !catalog.questions || !catalog.tests) {
+      catalog = buildDefaultCatalog();
+      saveLS(KEY_CATALOG, catalog);
+    }
+    var payments = loadLS(KEY_PAYMENTS, []);
+    if (!Array.isArray(payments)) payments = [];
+    var auditLog = loadLS(KEY_AUDIT, []);
+    if (!Array.isArray(auditLog)) auditLog = [];
+
+    var ui = {
+      unlocked: false,
+      section: "dashboard",
+      qFilter: "all",
+      qSearch: "",
+      payFilter: "pending",
+      pendingConfirmKey: "",
+      syncMode: "local",
+      syncText: "Local",
+      lastSync: "Never"
+    };
+
+    var fb = { ready: false, auth: null, db: null, fns: null, authFns: null, user: null, unsubPay: null };
+    var bc = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        bc = new BroadcastChannel(CHANNEL_NAME);
+        bc.onmessage = function (ev) {
+          var m = ev.data || {};
+          if (m.type === "PAYMENT_SUBMITTED") {
+            payments = loadLS(KEY_PAYMENTS, []);
+            toast("New UPI payment request received!", "ok");
+            if (ui.unlocked) renderAll();
+          }
+        };
+      }
+    } catch (e) {}
+
+    window.addEventListener("storage", function (ev) {
+      if (ev.key === KEY_PAYMENTS && ev.newValue) {
+        payments = loadLS(KEY_PAYMENTS, []);
+        if (ui.unlocked) renderAll();
+      }
+    });
+
+    function logAudit(action, detail) {
+      auditLog.unshift({ id: uid("au"), time: new Date().toLocaleString("en-IN"), action: action, detail: detail || "" });
+      if (auditLog.length > 150) auditLog = auditLog.slice(0, 150);
+      saveLS(KEY_AUDIT, auditLog);
+    }
+
+    function persistCatalog(reason) {
+      catalog.updatedAt = Date.now();
+      catalog.schemaVersion = 2;
+      saveLS(KEY_CATALOG, catalog);
+      if (bc) bc.postMessage({ type: "CATALOG_UPDATED", updatedAt: catalog.updatedAt });
+      if (reason) logAudit("Saved", reason);
+      if (fb.ready && fb.user) {
+        // Optional quick visual reminder — owner can click Push Live anytime or auto-push!
+        pushCatalogToCloud(true);
+      }
+    }
+
+    /* ===== FIREBASE v13.5.1 DYNAMIC ESM ===== */
+    async function initFirebase() {
+      var cfg = getActiveFbConfig();
+      if (!cfg) { ui.syncMode = "local"; ui.syncText = "Local"; updateSyncBadge(); return; }
+      try {
+        ui.syncMode = "local"; ui.syncText = "Connecting..."; updateSyncBadge();
+        var appMod = await import("https://www.gstatic.com/firebasejs/" + FB_SDK_VER + "/firebase-app.js");
+        var authMod = await import("https://www.gstatic.com/firebasejs/" + FB_SDK_VER + "/firebase-auth.js");
+        var fsMod = await import("https://www.gstatic.com/firebasejs/" + FB_SDK_VER + "/firebase-firestore.js");
+        var app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg);
+        fb.auth = authMod.getAuth(app);
+        fb.db = fsMod.getFirestore(app);
+        fb.fns = fsMod;
+        fb.authFns = authMod;
+        fb.ready = true;
+
+        authMod.onAuthStateChanged(fb.auth, function (u) {
+          fb.user = u;
+          if (u) {
+            ui.syncMode = "live"; ui.syncText = "Cloud Ready";
+            if (u.email && ownerCfg.ownerEmail !== u.email) { ownerCfg.ownerEmail = u.email; saveLS(KEY_OWNER, ownerCfg); }
+            listenCloudPayments();
+          } else {
+            ui.syncMode = "local"; ui.syncText = "Sign In";
+          }
+          updateSyncBadge();
+          if (ui.unlocked && ui.section === "sync") renderMain();
+        });
+      } catch (e) {
+        ui.syncMode = "err"; ui.syncText = "Cloud Err";
+        updateSyncBadge();
+      }
+    }
+
+    function listenCloudPayments() {
+      if (!fb.ready || !fb.user || fb.unsubPay) return;
+      try {
+        fb.unsubPay = fb.fns.onSnapshot(fb.fns.collection(fb.db, "payment_requests"), function (snap) {
+          var cloudList = [];
+          snap.forEach(function (d) { cloudList.push(d.data()); });
+          if (cloudList.length) {
+            var merged = cloudList.slice();
+            payments.forEach(function (lp) {
+              if (!merged.find(function (cp) { return cp.id === lp.id; })) merged.push(lp);
+            });
+            merged.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+            payments = merged;
+            saveLS(KEY_PAYMENTS, payments);
+            if (ui.unlocked) renderAll();
+          }
+        }, function () {});
+      } catch (e) {}
+    }
+
+    async function pushCatalogToCloud(silent) {
+      persistLocalOnly();
+      if (!fb.ready) {
+        if (!silent) toast("Saved locally & synced to student tab! Connect Firebase in Cloud Sync for internet updates.", "ok");
+        return;
+      }
+      if (!fb.user) {
+        if (!silent) { toast("Please sign in with your Owner Firebase email first.", "err"); ui.section = "sync"; renderAll(); }
+        return;
+      }
+      try {
+        ui.syncText = "Pushing..."; updateSyncBadge();
+        await fb.fns.setDoc(fb.fns.doc(fb.db, "public_catalog", "main"), catalog);
+        ui.syncMode = "live"; ui.syncText = "Synced"; ui.lastSync = new Date().toLocaleTimeString("en-IN");
+        logAudit("Cloud Push", catalogSizeKB() + " KB pushed to Firestore");
+        updateSyncBadge();
+        if (!silent) toast("Live! All students now see your updates.", "ok");
+      } catch (e) {
+        ui.syncMode = "err"; ui.syncText = "Push Err";
+        updateSyncBadge();
+        if (!silent) toast("Push failed: " + (e.message || "Check Firestore Rules & owner email"), "err");
+      }
+    }
+    function persistLocalOnly() {
+      catalog.updatedAt = Date.now();
+      saveLS(KEY_CATALOG, catalog);
+      if (bc) bc.postMessage({ type: "CATALOG_UPDATED", updatedAt: catalog.updatedAt });
+    }
+
+    async function pullCatalogFromCloud() {
+      if (!fb.ready) { toast("Connect Firebase first in Cloud Sync.", "err"); return; }
+      try {
+        var snap = await fb.fns.getDoc(fb.fns.doc(fb.db, "public_catalog", "main"));
+        if (snap.exists()) {
+          catalog = snap.data();
+          saveLS(KEY_CATALOG, catalog);
+          ui.lastSync = new Date().toLocaleTimeString("en-IN");
+          logAudit("Cloud Pull", "Loaded catalog from Firestore");
+          toast("Pulled latest catalog from Cloud!", "ok");
+          renderAll();
+        } else {
+          toast("No cloud catalog document yet. Click Push Live first.");
+        }
+      } catch (e) {
+        toast("Pull failed: " + (e.message || "Error"), "err");
+      }
+    }
+
+    function generateFirestoreRules(email) {
+      var em = (email || "your-owner-email@gmail.com").trim();
+      return 'rules_version = \'2\';\n' +
+        'service cloud.firestore {\n' +
+        '  match /databases/{database}/documents {\n' +
+        '    function isOwner() {\n' +
+        '      return request.auth != null && request.auth.token.email == "' + em + '";\n' +
+        '    }\n\n' +
+        '    // Public student catalog (everyone reads, ONLY owner writes)\n' +
+        '    match /public_catalog/{docId} {\n' +
+        '      allow read: if true;\n' +
+        '      allow write: if isOwner();\n' +
+        '    }\n\n' +
+        '    // Manual UPI/UTR requests (students submit pending, ONLY owner reads/approves)\n' +
+        '    match /payment_requests/{reqId} {\n' +
+        '      allow create: if request.resource.data.status == "pending"\n' +
+        '        && request.resource.data.amount is number\n' +
+        '        && request.resource.data.utr is string\n' +
+        '        && request.resource.data.utr.size() >= 6\n' +
+        '        && request.resource.data.utr.size() <= 30;\n' +
+        '      allow read, update, delete: if isOwner();\n' +
+        '    }\n\n' +
+        '    // Private status lookup by random key (no student listing, no PII)\n' +
+        '    match /payment_status/{lookupKey} {\n' +
+        '      allow get: if true;\n' +
+        '      allow list, write: if isOwner();\n' +
+        '    }\n' +
+        '  }\n' +
+        '}';
+    }
+
+    function updateSyncBadge() {
+      var d = document.getElementById("syncDot");
+      var t = document.getElementById("syncTxt");
+      if (d) d.className = "dot " + (ui.syncMode === "live" ? "live" : ui.syncMode === "err" ? "err" : "local");
+      if (t) t.textContent = ui.syncText;
+    }
+
+    /* ===== NAV & GATE ===== */
+    var NAV_ITEMS = [
+      ["dashboard", "Dashboard"],
+      ["branding", "Branding & Flags"],
+      ["tests", "Tests Manager"],
+      ["questions", "Question Bank"],
+      ["notes", "Study Notes"],
+      ["modules", "Updates & Modules"],
+      ["monetize", "Plans, Coupons & Codes"],
+      ["payments", "Payments Queue"],
+      ["sync", "Cloud Sync & Setup"],
+      ["audit", "Audit & Diagnostics"]
+    ];
+
+    function renderGate() {
+      var g = document.getElementById("gateRoot");
+      var s = document.getElementById("shellRoot");
+      if (ui.unlocked) {
+        g.classList.add("hidden"); s.classList.remove("hidden"); renderAll(); return;
+      }
+      g.classList.remove("hidden"); s.classList.add("hidden");
+      g.innerHTML = '<div class="gate-wrap"><div class="gate-card">' +
+        '<div class="gate-logo">IE</div>' +
+        '<h1 style="font-size:20px;font-weight:900;margin-bottom:4px;">Insimple Owner Console</h1>' +
+        '<p style="font-size:13px;color:#475569;margin-bottom:16px;">Private content management &amp; regulation panel. Keep this URL hidden from students.</p>' +
+        '<form id="gateForm">' +
+          '<div class="field"><label>Local Console Passcode (default: <code>admin123</code>)</label>' +
+          '<input id="gatePass" type="password" placeholder="Enter passcode" required autocomplete="current-password" /></div>' +
+          '<button class="btn btn-primary btn-block" type="submit">Unlock Console</button>' +
+        '</form>' +
+        '<p style="font-size:11.5px;color:#64748b;margin-top:12px;">Note: Local passcode protects offline editing. For true live internet protection, connect Firebase Owner Email/Password in <strong>Cloud Sync &amp; Setup</strong>.</p>' +
+      '</div></div>';
+    }
+
+    function renderNav() {
+      var pendingCount = payments.filter(function (p) { return p.status === "pending"; }).length;
+      document.getElementById("sbNav").innerHTML = NAV_ITEMS.map(function (it) {
+        var extra = (it[0] === "payments" && pendingCount > 0) ? '<span class="sb-badge">' + pendingCount + '</span>' : '';
+        return '<button class="sb-btn' + (ui.section === it[0] ? " active" : "") + '" data-action="nav" data-sec="' + it[0] + '"><span>' + esc(it[1]) + '</span>' + extra + '</button>';
+      }).join("");
+      var cur = NAV_ITEMS.find(function (x) { return x[0] === ui.section; });
+      document.getElementById("pageTitle").textContent = cur ? cur[1] : "Console";
+    }
+
+    /* ===== INLINE 2-CLICK DELETE HELPER ===== */
+    function delBtn(confirmKey, actionName, id, label) {
+      if (ui.pendingConfirmKey === confirmKey) {
+        return '<button class="btn btn-danger btn-sm" data-action="' + actionName + '" data-id="' + esc(id) + '">Confirm Delete?</button>';
+      }
+      return '<button class="btn btn-outline btn-sm" data-action="arm-del" data-key="' + esc(confirmKey) + '">' + esc(label || "Delete") + '</button>';
+    }
+
+    /* ===== SECTION RENDERERS ===== */
+    function secDashboard() {
+      var pending = payments.filter(function (p) { return p.status === "pending"; }).length;
+      var kb = catalogSizeKB();
+      var pct = Math.min(100, Math.round((kb / 1024) * 100));
+      var pubTests = catalog.tests.filter(function (t) { return t.published !== false; }).length;
+      return '<div class="kpi-grid">' +
+        '<div class="kpi"><div class="kpi-val">' + catalog.tests.length + '</div><div class="kpi-lbl">Tests (' + pubTests + ' live)</div></div>' +
+        '<div class="kpi"><div class="kpi-val">' + catalog.questions.length + '</div><div class="kpi-lbl">Bilingual MCQs</div></div>' +
+        '<div class="kpi"><div class="kpi-val">' + catalog.notes.length + '</div><div class="kpi-lbl">Study Notes</div></div>' +
+        '<div class="kpi"><div class="kpi-val" style="color:' + (pending ? "var(--warning)" : "var(--success)") + ';">' + pending + '</div><div class="kpi-lbl">Pending UTRs</div></div>' +
+        '<div class="kpi"><div class="kpi-val">' + (catalog.customModules || []).length + '</div><div class="kpi-lbl">Custom Modules</div></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Quick Actions</div></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+          '<button class="btn btn-primary btn-sm" data-action="open-test-form">+ New Mock Test</button>' +
+          '<button class="btn btn-primary btn-sm" data-action="open-q-form">+ Add MCQ</button>' +
+          '<button class="btn btn-outline btn-sm" data-action="open-note-form">+ Add Note</button>' +
+          '<button class="btn btn-outline btn-sm" data-action="nav" data-sec="payments">Review Payments (' + pending + ')</button>' +
+          '<button class="btn btn-success btn-sm" data-action="export-data-json">Export data.json</button>' +
+          '<button class="btn btn-dark btn-sm" data-action="nav" data-sec="sync">Cloud Sync Setup</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Catalog Size (Firestore 1 MiB Free Doc Limit)</div><span class="badge b-blue">' + kb + ' KB / 1024 KB</span></div>' +
+        '<div class="meter"><div class="meter-fill" style="width:' + Math.max(2, pct) + '%;background:' + (pct > 80 ? "var(--danger)" : pct > 55 ? "var(--warning)" : "var(--success)") + ';"></div></div>' +
+        '<div style="font-size:12px;color:var(--light);">Plenty of room! At this rate one catalog document easily holds 1,000+ bilingual MCQs.</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Recent Activity</div></div>' +
+        (auditLog.length ? auditLog.slice(0, 6).map(function (a) {
+          return '<div class="item-row" style="margin-bottom:6px;padding:8px 10px;"><div style="font-size:12.5px;"><strong>' + esc(a.action) + '</strong> — ' + esc(a.detail) + '</div><div class="item-meta">' + esc(a.time) + '</div></div>';
+        }).join("") : '<div style="font-size:13px;color:var(--light);">No edits logged yet.</div>') +
+      '</div>';
+    }
+
+    function secBranding() {
+      var b = catalog.branding || {};
+      var s = catalog.settings || {};
+      var f = catalog.featureFlags || {};
+      return '<form id="brandingForm">' +
+        '<div class="card"><div class="card-title" style="margin-bottom:10px;">Brand &amp; Theme</div>' +
+          '<div class="form-grid">' +
+            '<div class="field"><label>App Name</label><input name="appName" value="' + esc(b.appName || "") + '" required /></div>' +
+            '<div class="field"><label>Primary Color</label><select name="primaryColor">' +
+              [["#1e40af","Royal Blue"],["#3730a3","Deep Indigo"],["#0f766e","Teal / Emerald"],["#9f1239","Crimson"],["#b45309","Amber Gold"]].map(function (c) {
+                return '<option value="' + c[0] + '"' + (b.primaryColor === c[0] ? " selected" : "") + '>' + c[1] + ' (' + c[0] + ')</option>';
+              }).join("") +
+            '</select></div>' +
+            '<div class="field"><label>Tagline (English)</label><input name="taglineEn" value="' + esc(b.taglineEn || "") + '" /></div>' +
+            '<div class="field"><label>Tagline (Marathi)</label><input name="taglineMr" value="' + esc(b.taglineMr || "") + '" /></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card"><div class="card-title" style="margin-bottom:10px;">Top Announcement Banner</div>' +
+          '<label class="toggle-row"><span><strong>Show Announcement Banner</strong></span><input type="checkbox" name="announcementEnabled"' + (b.announcementEnabled ? " checked" : "") + ' /></label>' +
+          '<div class="form-grid">' +
+            '<div class="field"><label>Banner Text (English)</label><input name="announcementEn" value="' + esc(b.announcementEn || "") + '" /></div>' +
+            '<div class="field"><label>Banner Text (Marathi)</label><input name="announcementMr" value="' + esc(b.announcementMr || "") + '" /></div>' +
+            '<div class="field"><label>Banner Color</label><input name="announcementColor" type="color" value="' + esc(b.announcementColor || "#1e40af") + '" style="padding:3px;height:42px;" /></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card"><div class="card-title" style="margin-bottom:10px;">Remote Feature Toggles &amp; Regulation</div>' +
+          '<label class="toggle-row"><span><strong>Maintenance Mode</strong> (Locks student app temporarily)</span><input type="checkbox" name="maintenanceMode"' + (s.maintenanceMode ? " checked" : "") + ' /></label>' +
+          '<div class="field"><label>Maintenance Message</label><input name="maintenanceMessage" value="' + esc(s.maintenanceMessage || "") + '" /></div>' +
+          '<label class="toggle-row"><span>Enable Pass Pro Lock (Free vs Pro gating)</span><input type="checkbox" name="flag_passProLock"' + (f.passProLock !== false ? " checked" : "") + ' /></label>' +
+          '<label class="toggle-row"><span>Enable Bilingual Toggle (EN / मराठी)</span><input type="checkbox" name="flag_bilingualToggle"' + (f.bilingualToggle !== false ? " checked" : "") + ' /></label>' +
+          '<label class="toggle-row"><span>Enable Leaderboard</span><input type="checkbox" name="flag_leaderboard"' + (f.leaderboard !== false ? " checked" : "") + ' /></label>' +
+          '<label class="toggle-row"><span>Enable Current Affairs Section</span><input type="checkbox" name="flag_currentAffairs"' + (f.currentAffairs !== false ? " checked" : "") + ' /></label>' +
+          '<label class="toggle-row"><span>Enable Coupon Codes</span><input type="checkbox" name="flag_coupons"' + (f.coupons !== false ? " checked" : "") + ' /></label>' +
+          '<label class="toggle-row"><span>Enable Ad Slots (Hidden for Pro users)</span><input type="checkbox" name="adsEnabled"' + (s.adsEnabled ? " checked" : "") + ' /></label>' +
+        '</div>' +
+        '<div class="card"><div class="card-title" style="margin-bottom:10px;">Support &amp; Ad Settings</div>' +
+          '<div class="form-grid">' +
+            '<div class="field"><label>Support Email</label><input name="supportEmail" value="' + esc(s.supportEmail || "") + '" /></div>' +
+            '<div class="field"><label>Support Phone</label><input name="supportPhone" value="' + esc(s.supportPhone || "") + '" /></div>' +
+            '<div class="field"><label>AdSense Placeholder Text</label><input name="adsenseNote" value="' + esc(s.adsenseNote || "") + '" /></div>' +
+          '</div>' +
+          '<button class="btn btn-primary btn-block" type="submit">Save Branding &amp; Flags</button>' +
+        '</div>' +
+      '</form>';
+    }
+
+    function secTests() {
+      return '<div class="card"><div class="card-head"><div class="card-title">Mock Tests (' + catalog.tests.length + ')</div><button class="btn btn-primary btn-sm" data-action="open-test-form">+ New Mock Test</button></div>' +
+        catalog.tests.map(function (t) {
+          return '<div class="item-row">' +
+            '<div class="item-top">' +
+              '<div><div class="item-title">' + esc(t.titleEn) + '</div><div class="item-meta">' + esc(t.titleMr || "") + '</div></div>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                '<span class="badge b-blue">' + esc(t.exam) + '</span>' +
+                '<span class="badge ' + (t.isPro ? "b-amber" : "b-green") + '">' + (t.isPro ? "PRO" : "FREE") + '</span>' +
+                '<span class="badge ' + (t.published !== false ? "b-green" : "b-red") + '">' + (t.published !== false ? "LIVE" : "HIDDEN") + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="item-meta">' + (t.questionIds || []).length + ' Qs • ' + t.durationMin + ' min • +' + t.marksCorrect + ' / -' + t.marksWrong + '</div>' +
+            '<div class="item-actions">' +
+              '<button class="btn btn-outline btn-sm" data-action="open-test-form" data-id="' + esc(t.id) + '">Edit</button>' +
+              '<button class="btn btn-outline btn-sm" data-action="toggle-test-pub" data-id="' + esc(t.id) + '">' + (t.published !== false ? "Unpublish" : "Publish") + '</button>' +
+              '<button class="btn btn-outline btn-sm" data-action="dup-test" data-id="' + esc(t.id) + '">Duplicate</button>' +
+              delBtn("t:" + t.id, "del-test", t.id) +
+            '</div>' +
+          '</div>';
+        }).join("") +
+      '</div>';
+    }
+
+    function secQuestions() {
+      var list = catalog.questions.filter(function (q) {
+        if (ui.qFilter !== "all" && q.exam !== ui.qFilter) return false;
+        if (ui.qSearch.trim()) {
+          var s = ui.qSearch.toLowerCase();
+          return ((q.qEn || "") + " " + (q.qMr || "") + " " + (q.subject || "")).toLowerCase().indexOf(s) !== -1;
+        }
+        return true;
+      });
+      return '<div class="card">' +
+        '<div class="card-head"><div class="card-title">Bilingual Question Bank (' + list.length + '/' + catalog.questions.length + ')</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button class="btn btn-outline btn-sm" data-action="open-bulk-q">Bulk JSON Import</button>' +
+            '<button class="btn btn-primary btn-sm" data-action="open-q-form">+ Add MCQ</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="form-grid" style="margin-bottom:10px;">' +
+          '<div class="field" style="margin:0;"><input id="qSearchInp" placeholder="Search English/Marathi question or subject..." value="' + esc(ui.qSearch) + '" /></div>' +
+          '<div class="field" style="margin:0;"><select id="qFilterSel">' +
+            '<option value="all"' + (ui.qFilter === "all" ? " selected" : "") + '>All Exams</option>' +
+            '<option value="mpsc"' + (ui.qFilter === "mpsc" ? " selected" : "") + '>MPSC Rajyaseva</option>' +
+            '<option value="groupbc"' + (ui.qFilter === "groupbc" ? " selected" : "") + '>Group B &amp; C</option>' +
+            '<option value="police"' + (ui.qFilter === "police" ? " selected" : "") + '>Police Bharti</option>' +
+          '</select></div>' +
+        '</div>' +
+        list.map(function (q) {
+          return '<div class="item-row">' +
+            '<div class="item-top">' +
+              '<div style="flex:1;min-width:180px;"><div class="item-title">' + esc(q.qEn) + '</div><div class="item-meta">' + esc(q.qMr || "") + '</div></div>' +
+              '<div style="display:flex;gap:5px;"><span class="badge b-blue">' + esc(q.subject) + '</span><span class="badge b-green">Ans: ' + ["A","B","C","D"][q.answer] + '</span></div>' +
+            '</div>' +
+            '<div class="item-actions">' +
+              '<button class="btn btn-outline btn-sm" data-action="open-q-form" data-id="' + esc(q.id) + '">Edit</button>' +
+              delBtn("q:" + q.id, "del-q", q.id) +
+            '</div>' +
+          '</div>';
+        }).join("") +
+      '</div>';
+    }
+
+    function secNotes() {
+      return '<div class="card"><div class="card-head"><div class="card-title">Study Notes &amp; PDFs (' + catalog.notes.length + ')</div><button class="btn btn-primary btn-sm" data-action="open-note-form">+ Add Note</button></div>' +
+        catalog.notes.map(function (n) {
+          return '<div class="item-row">' +
+            '<div class="item-top">' +
+              '<div><div class="item-title">' + esc(n.titleEn) + '</div><div class="item-meta">' + esc(n.titleMr || "") + ' • ' + esc(n.subject) + '</div></div>' +
+              '<span class="badge ' + (n.isPro ? "b-amber" : "b-green") + '">' + (n.isPro ? "PRO" : "FREE") + '</span>' +
+            '</div>' +
+            '<div class="item-actions">' +
+              '<button class="btn btn-outline btn-sm" data-action="open-note-form" data-id="' + esc(n.id) + '">Edit</button>' +
+              '<button class="btn btn-outline btn-sm" data-action="toggle-note-pub" data-id="' + esc(n.id) + '">' + (n.published !== false ? "Unpublish" : "Publish") + '</button>' +
+              delBtn("n:" + n.id, "del-note", n.id) +
+            '</div>' +
+          '</div>';
+        }).join("") +
+      '</div>';
+    }
+
+    function secModules() {
+      var cas = catalog.currentAffairs || [];
+      var mods = catalog.customModules || [];
+      return '<div class="card"><div class="card-head"><div class="card-title">Custom Feature Modules (Live on Student Home)</div><button class="btn btn-primary btn-sm" data-action="open-mod-form">+ Add Module</button></div>' +
+        '<p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Add new YouTube playlists, exam alerts, tips, or links right onto the student Home screen without editing code.</p>' +
+        (mods.length ? mods.map(function (m) {
+          return '<div class="item-row"><div class="item-top"><div><div class="item-title">' + esc(m.titleEn) + '</div><div class="item-meta">' + esc(m.descEn || "") + '</div></div>' +
+            '<span class="badge ' + (m.enabled !== false ? "b-green" : "b-red") + '">' + (m.enabled !== false ? "ACTIVE" : "OFF") + '</span></div>' +
+            '<div class="item-actions"><button class="btn btn-outline btn-sm" data-action="open-mod-form" data-id="' + esc(m.id) + '">Edit</button>' +
+            '<button class="btn btn-outline btn-sm" data-action="toggle-mod" data-id="' + esc(m.id) + '">' + (m.enabled !== false ? "Disable" : "Enable") + '</button>' +
+            delBtn("m:" + m.id, "del-mod", m.id) + '</div></div>';
+        }).join("") : '<div style="font-size:13px;color:var(--light);">No custom modules yet.</div>') +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Current Affairs &amp; Exam Updates (' + cas.length + ')</div><button class="btn btn-primary btn-sm" data-action="open-ca-form">+ Add Update</button></div>' +
+        cas.map(function (c) {
+          return '<div class="item-row"><div class="item-top"><div><div class="item-title">' + esc(c.titleEn) + '</div><div class="item-meta">' + esc(c.date) + ' • ' + esc(c.exam) + '</div></div></div>' +
+            '<div class="item-actions"><button class="btn btn-outline btn-sm" data-action="open-ca-form" data-id="' + esc(c.id) + '">Edit</button>' + delBtn("ca:" + c.id, "del-ca", c.id) + '</div></div>';
+        }).join("") +
+      '</div>';
+    }
+
+    function secMonetize() {
+      var s = catalog.settings || {};
+      var codes = catalog.unlockCodes || [];
+      return '<div class="card"><div class="card-title" style="margin-bottom:10px;">UPI Payment Receiving Details</div>' +
+        '<form id="upiForm"><div class="form-grid">' +
+          '<div class="field"><label>Your Business UPI ID</label><input name="upiId" value="' + esc(s.upiId || "") + '" required placeholder="yourname@okaxis" /></div>' +
+          '<div class="field"><label>Payee Display Name</label><input name="upiPayeeName" value="' + esc(s.upiPayeeName || "") + '" required /></div>' +
+        '</div><button class="btn btn-primary btn-sm" type="submit">Save UPI Details</button></form></div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Pricing Plans (' + catalog.plans.length + ')</div><button class="btn btn-primary btn-sm" data-action="open-plan-form">+ Add Plan</button></div>' +
+        catalog.plans.map(function (p) {
+          return '<div class="item-row"><div class="item-top"><div><div class="item-title">' + esc(p.nameEn) + ' — ₹' + esc(p.price) + '</div><div class="item-meta">MRP ₹' + esc(p.mrp || p.price) + ' • ' + esc(p.durationDays) + ' days</div></div>' +
+            '<span class="badge ' + (p.active !== false ? "b-green" : "b-red") + '">' + (p.active !== false ? "ACTIVE" : "OFF") + '</span></div>' +
+            '<div class="item-actions"><button class="btn btn-outline btn-sm" data-action="open-plan-form" data-id="' + esc(p.id) + '">Edit</button>' + delBtn("pl:" + p.id, "del-plan", p.id) + '</div></div>';
+        }).join("") +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Coupon Codes (' + catalog.coupons.length + ')</div><button class="btn btn-primary btn-sm" data-action="open-coupon-form">+ Add Coupon</button></div>' +
+        catalog.coupons.map(function (c) {
+          return '<div class="item-row"><div class="item-top"><div><div class="item-title"><code>' + esc(c.code) + '</code> — ' + (c.type === "percent" ? c.value + "% OFF" : "₹" + c.value + " OFF") + '</div><div class="item-meta">' + esc(c.desc || "") + '</div></div>' +
+            '<span class="badge ' + (c.active !== false ? "b-green" : "b-red") + '">' + (c.active !== false ? "ACTIVE" : "OFF") + '</span></div>' +
+            '<div class="item-actions"><button class="btn btn-outline btn-sm" data-action="toggle-coupon" data-code="' + esc(c.code) + '">' + (c.active !== false ? "Disable" : "Enable") + '</button>' + delBtn("cp:" + c.code, "del-coupon", c.code) + '</div></div>';
+        }).join("") +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">WhatsApp Unlock Codes Generator</div><button class="btn btn-success btn-sm" data-action="gen-unlock-code">+ Generate 30-Day Code</button></div>' +
+        '<p style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">When a student pays you manually on PhonePe/GPay, send them one code below to unlock Pass Pro inside the student app.</p>' +
+        (codes.length ? codes.map(function (uc) {
+          return '<div class="item-row"><div class="item-top"><div><strong><code>' + esc(uc.code) + '</code></strong> • ' + esc(uc.days) + ' days</div><button class="btn btn-outline btn-sm" data-action="copy-str" data-val="' + esc(uc.code) + '">Copy</button></div></div>';
+        }).join("") : '<div style="font-size:12.5px;color:var(--light);">No unlock codes generated yet.</div>') +
+      '</div>';
+    }
+
+    function secPayments() {
+      var list = payments.filter(function (p) { return ui.payFilter === "all" || p.status === ui.payFilter; });
+      return '<div class="subtabs">' +
+        ["pending","approved","rejected","all"].map(function (st) {
+          var cnt = st === "all" ? payments.length : payments.filter(function (x) { return x.status === st; }).length;
+          return '<button class="subtab' + (ui.payFilter === st ? " active" : "") + '" data-action="pay-filter" data-val="' + st + '">' + st.toUpperCase() + ' (' + cnt + ')</button>';
+        }).join("") +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div class="card-title">Manual UPI Payment Requests</div></div>' +
+        (list.length ? list.map(function (p) {
+          var badge = p.status === "approved" ? "b-green" : p.status === "rejected" ? "b-red" : "b-amber";
+          return '<div class="item-row"><div class="item-top">' +
+            '<div><div class="item-title">' + esc(p.studentName) + ' — ₹' + esc(p.amount) + ' (' + esc(p.planName || p.planId) + ')</div>' +
+            '<div class="item-meta">UTR: <code>' + esc(p.utr) + '</code> • Contact: ' + esc(p.contact || "") + ' • ' + esc(new Date(p.createdAt || Date.now()).toLocaleString("en-IN")) + '</div></div>' +
+            '<span class="badge ' + badge + '">' + esc((p.status || "pending").toUpperCase()) + '</span></div>' +
+            (p.status === "pending" ? '<div class="item-actions">' +
+              '<button class="btn btn-success btn-sm" data-action="approve-pay" data-id="' + esc(p.id) + '">Approve &amp; Activate</button>' +
+              '<button class="btn btn-danger btn-sm" data-action="reject-pay" data-id="' + esc(p.id) + '">Reject</button>' +
+            '</div>' : '') +
+          '</div>';
+        }).join("") : '<div style="font-size:13px;color:var(--light);">No payment requests in this tab yet. Test by submitting a dummy UTR inside index.html → Pass Pro!</div>') +
+      '</div>';
+    }
+
+    function secSync() {
+      var activeCfg = getActiveFbConfig();
+      var rules = generateFirestoreRules(ownerCfg.ownerEmail);
+      var snippet = activeCfg
+        ? '<script id="insimple-config">\n  window.INSIMPLE_FIREBASE_CONFIG = ' + JSON.stringify(activeCfg, null, 2) + ';\n<\/script>'
+        : 'Paste your Firebase keys above first!';
+      return '<div class="alert ' + (fb.user ? "alert-ok" : activeCfg ? "alert-warn" : "alert-info") + '">' +
+        (fb.user ? '<strong>Connected &amp; Signed In:</strong> ' + esc(fb.user.email) + ' (Project: ' + esc(activeCfg.projectId) + ')' :
+         activeCfg ? '<strong>Firebase Configured:</strong> Sign in with your Owner Email &amp; Password below to push updates live.' :
+         '<strong>Currently Running in Local Mode:</strong> Edits sync instantly with <code>index.html</code> on this same device/browser. Paste Firebase keys below to sync over the internet to all students!') +
+      '</div>' +
+      '<div class="card"><div class="card-title" style="margin-bottom:8px;">1. Smart Paste Firebase Config (Mobile-Friendly)</div>' +
+        '<p style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">Copy the entire <code>firebaseConfig</code> text from Firebase Console and paste it here. It extracts all keys automatically!</p>' +
+        '<form id="fbPasteForm"><div class="field"><textarea id="fbRawPaste" placeholder=\'apiKey: "AIza...", authDomain: "...", projectId: "..."\'></textarea></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" type="submit">Save &amp; Connect Firebase</button>' +
+        (loadLS(KEY_FB_OVERRIDE, null) ? '<button class="btn btn-outline btn-sm" type="button" data-action="clear-fb">Clear Saved Config</button>' : '') + '</div></form>' +
+      '</div>' +
+      (fb.ready ? '<div class="card"><div class="card-title" style="margin-bottom:8px;">2. Owner Firebase Login</div>' +
+        (fb.user
+          ? '<p style="font-size:13px;margin-bottom:10px;">Signed in as <strong>' + esc(fb.user.email) + '</strong></p><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" data-action="push-live">Push Catalog to Cloud</button><button class="btn btn-outline btn-sm" data-action="pull-cloud">Pull from Cloud</button><button class="btn btn-danger btn-sm" data-action="fb-signout">Sign Out</button></div>'
+          : '<form id="fbLoginForm"><div class="form-grid"><div class="field"><label>Owner Email</label><input id="fbEmail" type="email" required value="' + esc(ownerCfg.ownerEmail !== "your-owner-email@gmail.com" ? ownerCfg.ownerEmail : "") + '" /></div><div class="field"><label>Password</label><input id="fbPass" type="password" required /></div></div><button class="btn btn-success btn-sm" type="submit">Sign In to Cloud</button></form>') +
+      '</div>' : '') +
+      '<div class="card"><div class="card-head"><div class="card-title">3. Firestore Security Rules (Auto-Filled)</div><button class="btn btn-outline btn-sm" data-action="copy-rules">Copy Rules</button></div>' +
+        '<div class="field"><label>Your Owner Email (used inside Rules)</label><input id="rulesEmailInp" value="' + esc(ownerCfg.ownerEmail || "") + '" placeholder="you@gmail.com" /></div>' +
+        '<pre class="code-box" id="rulesBox">' + esc(rules) + '</pre>' +
+      '</div>' +
+      (activeCfg ? '<div class="card"><div class="card-head"><div class="card-title">4. Copy Config Tag for HTML Files</div><button class="btn btn-outline btn-sm" data-action="copy-snippet">Copy Snippet</button></div><pre class="code-box">' + esc(snippet) + '</pre></div>' : '') +
+      '<div class="card"><div class="card-title" style="margin-bottom:8px;">Free Static Fallback (No Firebase Needed) &amp; Backup</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button class="btn btn-success btn-sm" data-action="export-data-json">Export Student data.json</button>' +
+          '<button class="btn btn-outline btn-sm" data-action="export-backup">Export Full Owner Backup</button>' +
+          '<label class="btn btn-outline btn-sm" style="cursor:pointer;">Import Backup JSON<input type="file" id="importBackupFile" accept=".json,application/json" class="hidden" /></label>' +
+          delBtn("reset:all", "reset-demo", "all", "Reset Demo Data") +
+        '</div>' +
+      '</div>';
+    }
+
+    function secAudit() {
+      var missingMr = catalog.questions.filter(function (q) { return !q.qMr; }).length;
+      var badTestRefs = 0;
+      catalog.tests.forEach(function (t) {
+        (t.questionIds || []).forEach(function (id) {
+          if (!catalog.questions.find(function (q) { return q.id === id; })) badTestRefs++;
+        });
+      });
+      return '<div class="card"><div class="card-title" style="margin-bottom:10px;">Health Diagnostics</div>' +
+        '<div class="item-row"><div>Questions missing Marathi text: <strong>' + missingMr + '</strong></div><div>Broken test-to-question links: <strong>' + badTestRefs + '</strong></div><div>Catalog JSON size: <strong>' + catalogSizeKB() + ' KB / 1024 KB</strong></div></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-title" style="margin-bottom:10px;">Change Local Console Passcode</div>' +
+        '<form id="passForm"><div class="form-grid"><div class="field"><label>New Passcode (min 4 chars)</label><input id="newPassInp" type="password" minlength="4" required /></div></div><button class="btn btn-primary btn-sm" type="submit">Update Passcode</button></form>' +
+      '</div>' +
+      '<div class="card"><div class="card-title" style="margin-bottom:10px;">Audit Log (' + auditLog.length + ')</div>' +
+        (auditLog.length ? auditLog.map(function (a) {
+          return '<div class="item-row" style="margin-bottom:6px;padding:8px 10px;"><div style="font-size:12.5px;"><strong>' + esc(a.action) + '</strong> — ' + esc(a.detail) + '</div><div class="item-meta">' + esc(a.time) + '</div></div>';
+        }).join("") : '<div style="font-size:13px;color:var(--light);">No audit entries yet.</div>') +
+      '</div>';
+    }
+
+    function renderMain() {
+      var el = document.getElementById("cmsMain");
+      if (!el) return;
+      var s = ui.section;
+      if (s === "dashboard") el.innerHTML = secDashboard();
+      else if (s === "branding") el.innerHTML = secBranding();
+      else if (s === "tests") el.innerHTML = secTests();
+      else if (s === "questions") el.innerHTML = secQuestions();
+      else if (s === "notes") el.innerHTML = secNotes();
+      else if (s === "modules") el.innerHTML = secModules();
+      else if (s === "monetize") el.innerHTML = secMonetize();
+      else if (s === "payments") el.innerHTML = secPayments();
+      else if (s === "sync") el.innerHTML = secSync();
+      else if (s === "audit") el.innerHTML = secAudit();
+    }
+
+    function renderAll() {
+      renderNav();
+      updateSyncBadge();
+      renderMain();
+    }
+
+    /* ===== MODALS & FORMS ===== */
+    function openModal(title, body) {
+      document.getElementById("modalRoot").innerHTML = '<div class="modal-bg" data-action="close-modal-bg"><div class="modal"><div class="modal-head"><div class="modal-title">' + esc(title) + '</div><button class="btn btn-outline btn-sm" data-action="close-modal">&#10005;</button></div>' + body + '</div></div>';
+    }
+    function closeModal() { document.getElementById("modalRoot").innerHTML = ""; }
+
+    function openTestForm(id) {
+      var t = id ? catalog.tests.find(function (x) { return x.id === id; }) : { id: "", exam: "police", isPro: false, published: true, titleEn: "", titleMr: "", descEn: "", descMr: "", durationMin: 15, marksCorrect: 1, marksWrong: 0, questionIds: [] };
+      var qChecks = catalog.questions.map(function (q) {
+        var chk = (t.questionIds || []).indexOf(q.id) !== -1 ? " checked" : "";
+        return '<label class="q-check-item"><input type="checkbox" name="qids" value="' + esc(q.id) + '"' + chk + ' /><span><strong>[' + esc(q.subject) + ']</strong> ' + esc(q.qEn) + '</span></label>';
+      }).join("");
+      openModal(t.id ? "Edit Mock Test" : "Create Mock Test",
+        '<form id="testForm" data-edit-id="' + esc(t.id) + '">' +
+        '<div class="form-grid">' +
+          '<div class="field"><label>Title (English)</label><input name="titleEn" required value="' + esc(t.titleEn) + '" /></div>' +
+          '<div class="field"><label>Title (Marathi)</label><input name="titleMr" value="' + esc(t.titleMr) + '" /></div>' +
+          '<div class="field"><label>Exam</label><select name="exam"><option value="mpsc"' + (t.exam === "mpsc" ? " selected" : "") + '>MPSC Rajyaseva</option><option value="groupbc"' + (t.exam === "groupbc" ? " selected" : "") + '>Group B &amp; C</option><option value="police"' + (t.exam === "police" ? " selected" : "") + '>Police Bharti</option></select></div>' +
+          '<div class="field"><label>Duration (minutes)</label><input name="durationMin" type="number" min="1" required value="' + esc(t.durationMin) + '" /></div>' +
+          '<div class="field"><label>Marks per Correct</label><input name="marksCorrect" type="number" step="0.25" required value="' + esc(t.marksCorrect) + '" /></div>' +
+          '<div class="field"><label>Negative Deduction per Wrong</label><input name="marksWrong" type="number" step="0.25" min="0" required value="' + esc(t.marksWrong) + '" /></div>' +
+        '</div>' +
+        '<div class="field"><label>Description (English)</label><input name="descEn" value="' + esc(t.descEn) + '" /></div>' +
+        '<div class="field"><label>Description (Marathi)</label><input name="descMr" value="' + esc(t.descMr) + '" /></div>' +
+        '<label class="toggle-row"><span>Pass Pro Test (Locked for free users)</span><input type="checkbox" name="isPro"' + (t.isPro ? " checked" : "") + ' /></label>' +
+        '<label class="toggle-row"><span>Published (Visible to students)</span><input type="checkbox" name="published"' + (t.published !== false ? " checked" : "") + ' /></label>' +
+        '<div class="field"><label>Assign Questions</label><div class="q-check-list">' + qChecks + '</div></div>' +
+        '<button class="btn btn-primary btn-block" type="submit">Save Test</button></form>');
+    }
+
+    function openQuestionForm(id) {
+      var q = id ? catalog.questions.find(function (x) { return x.id === id; }) : { id: "", exam: "police", subject: "Polity", difficulty: "Easy", qEn: "", qMr: "", optionsEn: ["","","",""], optionsMr: ["","","",""], answer: 0, expEn: "", expMr: "" };
+      openModal(q.id ? "Edit MCQ" : "Add Bilingual MCQ",
+        '<form id="qForm" data-edit-id="' + esc(q.id) + '">' +
+        '<div class="form-grid">' +
+          '<div class="field"><label>Exam</label><select name="exam"><option value="mpsc"' + (q.exam === "mpsc" ? " selected" : "") + '>MPSC</option><option value="groupbc"' + (q.exam === "groupbc" ? " selected" : "") + '>Group B &amp; C</option><option value="police"' + (q.exam === "police" ? " selected" : "") + '>Police Bharti</option></select></div>' +
+          '<div class="field"><label>Subject</label><input name="subject" required value="' + esc(q.subject) + '" /></div>' +
+          '<div class="field"><label>Correct Option</label><select name="answer">' + [0,1,2,3].map(function (i) { return '<option value="' + i + '"' + (q.answer === i ? " selected" : "") + '>Option ' + ["A","B","C","D"][i] + '</option>'; }).join("") + '</select></div>' +
+        '</div>' +
+        '<div class="field"><label>Question (English)</label><textarea name="qEn" required style="min-height:60px;">' + esc(q.qEn) + '</textarea></div>' +
+        '<div class="field"><label>Question (Marathi)</label><textarea name="qMr" style="min-height:60px;">' + esc(q.qMr) + '</textarea></div>' +
+        '<div class="form-grid">' + [0,1,2,3].map(function (i) {
+          return '<div class="field"><label>Option ' + ["A","B","C","D"][i] + ' (EN)</label><input name="en_' + i + '" required value="' + esc((q.optionsEn || [])[i] || "") + '" /></div>' +
+                 '<div class="field"><label>Option ' + ["A","B","C","D"][i] + ' (MR)</label><input name="mr_' + i + '" value="' + esc((q.optionsMr || [])[i] || "") + '" /></div>';
+        }).join("") + '</div>' +
+        '<div class="field"><label>Explanation (English)</label><textarea name="expEn" style="min-height:56px;">' + esc(q.expEn) + '</textarea></div>' +
+        '<div class="field"><label>Explanation (Marathi)</label><textarea name="expMr" style="min-height:56px;">' + esc(q.expMr) + '</textarea></div>' +
+        '<button class="btn btn-primary btn-block" type="submit">Save MCQ</button></form>');
+    }
+
+    function openBulkQModal() {
+      var sample = JSON.stringify([{
+        exam: "police", subject: "GK", qEn: "Capital of Maharashtra?", qMr: "महाराष्ट्राची राजधानी कोणती?",
+        optionsEn: ["Pune","Mumbai","Nagpur","Nashik"], optionsMr: ["पुणे","मुंबई","नागपूर","नाशिक"],
+        answer: 1, expEn: "Mumbai is the capital of Maharashtra.", expMr: "मुंबई ही महाराष्ट्राची राजधानी आहे."
+      }], null, 2);
+      openModal("Bulk Import MCQs (JSON)",
+        '<form id="bulkQForm"><p style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">Paste a JSON array of questions. Use <code>answer</code> as 0=A, 1=B, 2=C, 3=D.</p>' +
+        '<div class="field"><textarea id="bulkQText" style="min-height:180px;font-family:monospace;font-size:12px;">' + esc(sample) + '</textarea></div>' +
+        '<button class="btn btn-primary btn-block" type="submit">Validate &amp; Import</button></form>');
+    }
+
+    function openNoteForm(id) {
+      var n = id ? catalog.notes.find(function (x) { return x.id === id; }) : { id: "", exam: "mpsc", subject: "Polity", isPro: false, published: true, titleEn: "", titleMr: "", pdfUrl: "", contentEn: "", contentMr: "" };
+      openModal(n.id ? "Edit Note" : "Add Study Note",
+        '<form id="noteForm" data-edit-id="' + esc(n.id) + '">' +
+        '<div class="form-grid">' +
+          '<div class="field"><label>Title (English)</label><input name="titleEn" required value="' + esc(n.titleEn) + '" /></div>' +
+          '<div class="field"><label>Title (Marathi)</label><input name="titleMr" value="' + esc(n.titleMr) + '" /></div>' +
+          '<div class="field"><label>Exam</label><select name="exam"><option value="mpsc"' + (n.exam === "mpsc" ? " selected" : "") + '>MPSC</option><option value="groupbc"' + (n.exam === "groupbc" ? " selected" : "") + '>Group B &amp; C</option><option value="police"' + (n.exam === "police" ? " selected" : "") + '>Police Bharti</option></select></div>' +
+          '<div class="field"><label>Subject</label><input name="subject" required value="' + esc(n.subject) + '" /></div>' +
+        '</div>' +
+        '<div class="field"><label>Optional External PDF / Google Drive URL</label><input name="pdfUrl" placeholder="https://..." value="' + esc(n.pdfUrl || "") + '" /></div>' +
+        '<div class="field"><label>Content (English)</label><textarea name="contentEn">' + esc(n.contentEn) + '</textarea></div>' +
+        '<div class="field"><label>Content (Marathi)</label><textarea name="contentMr">' + esc(n.contentMr) + '</textarea></div>' +
+        '<label class="toggle-row"><span>Pass Pro Note</span><input type="checkbox" name="isPro"' + (n.isPro ? " checked" : "") + ' /></label>' +
+        '<label class="toggle-row"><span>Published</span><input type="checkbox" name="published"' + (n.published !== false ? " checked" : "") + ' /></label>' +
+        '<button class="btn btn-primary btn-block" type="submit">Save Note</button></form>');
+    }
+
+    function openModForm(id) {
+      var m = id ? (catalog.customModules || []).find(function (x) { return x.id === id; }) : { id: "", type: "alert", enabled: true, order: 1, badgeEn: "NEW", badgeMr: "नवीन", titleEn: "", titleMr: "", descEn: "", descMr: "", ctaEn: "Open", ctaMr: "उघडा", url: "" };
+      openModal(m.id ? "Edit Custom Module" : "Add Custom Home Module",
+        '<form id="modForm" data-edit-id="' + esc(m.id) + '">' +
+        '<div class="form-grid">' +
+          '<div class="field"><label>Badge (EN)</label><input name="badgeEn" value="' + esc(m.badgeEn) + '" /></div>' +
+          '<div class="field"><label>Badge (MR)</label><input name="badgeMr" value="' + esc(m.badgeMr) + '" /></div>' +
+          '<div class="field"><label>Title (EN)</label><input name="titleEn" required value="' + esc(m.titleEn) + '" /></div>' +
+          '<div class="field"><label>Title (MR)</label><input name="titleMr" value="' + esc(m.titleMr) + '" /></div>' +
+          '<div class="field"><label>CTA Label (EN)</label><input name="ctaEn" value="' + esc(m.ctaEn) + '" /></div>' +
+          '<div class="field"><label>CTA Label (MR)</label><input name="ctaMr" value="' + esc(m.ctaMr || "") + '" /></div>' +
+          '<div class="field"><label>Link URL (https://... or #tests / #notes / #revise / #pro)</label><input name="url" value="' + esc(m.url) + '" /></div>' +
+        '</div>' +
+        '<div class="field"><label>Description (EN)</label><textarea name="descEn" style="min-height:60px;">' + esc(m.descEn) + '</textarea></div>' +
+        '<div class="field"><label>Description (MR)</label><textarea name="descMr" style="min-height:60px;">' + esc(m.descMr) + '</textarea></div>' +
+        '<button class="btn btn-primary btn-block" type="submit">Save Module</button></form>');
+    }
+
+    function openCaForm(id) {
+      var c = id ? (catalog.currentAffairs || []).find(function (x) { return x.id === id; }) : { id: "", date: "Dec 2026", exam: "mpsc", titleEn: "", titleMr: "", bodyEn: "", bodyMr: "" };
+      openModal(c.id ? "Edit Update" : "Add Exam Update",
+        '<form id="caForm" data-edit-id="' + esc(c.id) + '">' +
+        '<div class="form-grid">' +
+          '<div class="field"><label>Date Label</label><input name="date" required value="' + esc(c.date) + '" /></div>' +
+          '<div class="field"><label>Exam</label><select name="exam"><option value="mpsc"' + (c.exam === "mpsc" ? " selected" : "") + '>MPSC</option><option value="groupbc"' + (c.exam === "groupbc" ? " selected" : "") + '>Group B &amp; C</option><option value="police"' + (c.exam === "police" ? " selected" : "") + '>Police Bharti</option></select></div>' +
+          '<div class="field"><label>Title (EN)</label><input name="titleEn" required value="' + esc(c.titleEn) + '" /></div>' +
+          '<div class="field"><label>Title (MR)</label><input name="titleMr" value="' + esc(c.titleMr) + '" /></div>' +
+        '</div>' +
+        '<div class="field"><label>Body (EN)</label><textarea name="bodyEn">' + esc(c.bodyEn) + '</textarea></div>' +
+        '<div class="field"><label>Body (MR)</label><textarea name="bodyMr">' + esc(c.bodyMr) + '</textarea></div>' +
+        '<button class="btn btn-primary btn-block" type="submit">Save Update</button></form>');
+    }
+
+    function openPlanForm(id) {
+      var p = id ? catalog.plans.find(function (x) { return x.id === id; }) : { id: "", nameEn: "", nameMr: "", price: 199, mrp: 399, durationDays: 180, popular: false, active: true, featuresEn: ["All Mock Tests","Ad-free experience"], featuresMr: ["सर्व मॉक टेस्ट","जाहिरातमुक्त अनुभव"] };
+      openModal(p.id ? "Edit Plan" : "Add Pricing Plan",
+        '<form id="planForm" data-edit-id="' + esc(p.id) + '">' +
+        '<div class="form-grid">' +
+          '<div class="field"><label>Name (EN)</label><input name="nameEn" required value="' + esc(p.nameEn) + '" /></div>' +
+          '<div class="field"><label>Name (MR)</label><input name="nameMr" value="' + esc(p.nameMr) + '" /></div>' +
+          '<div class="field"><label>Price (₹)</label><input name="price" type="number" min="0" required value="' + esc(p.price) + '" /></div>' +
+          '<div class="field"><label>Original MRP (₹)</label><input name="mrp" type="number" min="0" value="' + esc(p.mrp) + '" /></div>' +
+          '<div class="field"><label>Duration (Days)</label><input name="durationDays" type="number" min="1" required value="' + esc(p.durationDays) + '" /></div>' +
+        '</div>' +
+        '<div class="field"><label>Features (EN, one per line)</label><textarea name="featuresEn">' + esc((p.featuresEn || []).join("\n")) + '</textarea></div>' +
+        '<div class="field"><label>Features (MR, one per line)</label><textarea name="featuresMr">' + esc((p.featuresMr || []).join("\n")) + '</textarea></div>' +
+        '<label class="toggle-row"><span>Highlight as Best Value</span><input type="checkbox" name="popular"' + (p.popular ? " checked" : "") + ' /></label>' +
+        '<label class="toggle-row"><span>Active</span><input type="checkbox" name="active"' + (p.active !== false ? " checked" : "") + ' /></label>' +
+        '<button class="btn btn-primary btn-block" type="submit">Save Plan</button></form>');
+    }
+
+    function openCouponForm() {
+      openModal("Add Coupon Code",
+        '<form id="couponForm"><div class="form-grid">' +
+          '<div class="field"><label>Coupon Code</label><input name="code" required placeholder="DIWALI30" style="text-transform:uppercase;" /></div>' +
+          '<div class="field"><label>Discount Type</label><select name="type"><option value="percent">Percent (%)</option><option value="flat">Flat Amount (₹)</option></select></div>' +
+          '<div class="field"><label>Value</label><input name="value" type="number" min="1" required value="20" /></div>' +
+          '<div class="field"><label>Short Description</label><input name="desc" placeholder="Festival Discount" /></div>' +
+        '</div><button class="btn btn-primary btn-block" type="submit">Save Coupon</button></form>');
+    }
+
+    /* ===== DELEGATED EVENTS ===== */
+    document.addEventListener("click", async function (ev) {
+      var target = ev.target.closest("[data-action]");
+      if (!target) return;
+      var a = target.getAttribute("data-action");
+      var id = target.getAttribute("data-id");
+
+      if (a === "open-menu") {
+        document.getElementById("sidebar").classList.add("open");
+        document.getElementById("sbBackdrop").classList.remove("hidden");
+      } else if (a === "close-menu") {
+        document.getElementById("sidebar").classList.remove("open");
+        document.getElementById("sbBackdrop").classList.add("hidden");
+      } else if (a === "nav") {
+        ui.section = target.getAttribute("data-sec") || "dashboard";
+        ui.pendingConfirmKey = "";
+        document.getElementById("sidebar").classList.remove("open");
+        document.getElementById("sbBackdrop").classList.add("hidden");
+        renderAll();
+      } else if (a === "lock-console") {
+        ui.unlocked = false; renderGate();
+      } else if (a === "close-modal") {
+        closeModal();
+      } else if (a === "close-modal-bg") {
+        if (ev.target === target) closeModal();
+      } else if (a === "arm-del") {
+        ui.pendingConfirmKey = target.getAttribute("data-key");
+        renderMain();
+        setTimeout(function () { if (ui.pendingConfirmKey) { ui.pendingConfirmKey = ""; if (ui.unlocked) renderMain(); } }, 5000);
+      } else if (a === "push-live") {
+        pushCatalogToCloud(false);
+      } else if (a === "pull-cloud") {
+        pullCatalogFromCloud();
+      } else if (a === "export-data-json") {
+        var safeCat = JSON.parse(JSON.stringify(catalog));
+        downloadJson("data.json", safeCat);
+        logAudit("Export", "Exported student-safe data.json");
+        toast("Downloaded student-safe data.json!", "ok");
+      } else if (a === "export-backup") {
+        downloadJson("insimple-owner-backup.json", { catalog: catalog, payments: payments, auditLog: auditLog, ownerCfg: ownerCfg });
+        toast("Downloaded full owner backup!", "ok");
+      } else if (a === "reset-demo") {
+        catalog = buildDefaultCatalog();
+        ui.pendingConfirmKey = "";
+        persistCatalog("Reset demo catalog");
+        toast("Demo data restored!", "ok");
+        renderAll();
+      } else if (a === "open-test-form") { openTestForm(id); }
+      else if (a === "toggle-test-pub") {
+        var t = catalog.tests.find(function (x) { return x.id === id; });
+        if (t) { t.published = t.published === false; persistCatalog("Toggled publish: " + t.titleEn); renderAll(); }
+      } else if (a === "dup-test") {
+        var orig = catalog.tests.find(function (x) { return x.id === id; });
+        if (orig) {
+          var copy = JSON.parse(JSON.stringify(orig));
+          copy.id = uid("t"); copy.titleEn += " (Copy)"; copy.published = false;
+          catalog.tests.unshift(copy); persistCatalog("Duplicated test " + orig.titleEn); toast("Test duplicated!"); renderAll();
+        }
+      } else if (a === "del-test") {
+        catalog.tests = catalog.tests.filter(function (x) { return x.id !== id; });
+        ui.pendingConfirmKey = ""; persistCatalog("Deleted test " + id); toast("Test deleted."); renderAll();
+      } else if (a === "open-q-form") { openQuestionForm(id); }
+      else if (a === "open-bulk-q") { openBulkQModal(); }
+      else if (a === "del-q") {
+        catalog.questions = catalog.questions.filter(function (x) { return x.id !== id; });
+        ui.pendingConfirmKey = ""; persistCatalog("Deleted MCQ " + id); toast("MCQ deleted."); renderAll();
+      } else if (a === "open-note-form") { openNoteForm(id); }
+      else if (a === "toggle-note-pub") {
+        var n = catalog.notes.find(function (x) { return x.id === id; });
+        if (n) { n.published = n.published === false; persistCatalog("Toggled note " + n.titleEn); renderAll(); }
+      } else if (a === "del-note") {
+        catalog.notes = catalog.notes.filter(function (x) { return x.id !== id; });
+        ui.pendingConfirmKey = ""; persistCatalog("Deleted note " + id); toast("Note deleted."); renderAll();
+      } else if (a === "open-mod-form") { openModForm(id); }
+      else if (a === "toggle-mod") {
+        var m = (catalog.customModules || []).find(function (x) { return x.id === id; });
+        if (m) { m.enabled = m.enabled === false; persistCatalog("Toggled module " + m.titleEn); renderAll(); }
+      } else if (a === "del-mod") {
+        catalog.customModules = (catalog.customModules || []).filter(function (x) { return x.id !== id; });
+        ui.pendingConfirmKey = ""; persistCatalog("Deleted module " + id); renderAll();
+      } else if (a === "open-ca-form") { openCaForm(id); }
+      else if (a === "del-ca") {
+        catalog.currentAffairs = (catalog.currentAffairs || []).filter(function (x) { return x.id !== id; });
+        ui.pendingConfirmKey = ""; persistCatalog("Deleted update " + id); renderAll();
+      } else if (a === "open-plan-form") { openPlanForm(id); }
+      else if (a === "del-plan") {
+        catalog.plans = catalog.plans.filter(function (x) { return x.id !== id; });
+        ui.pendingConfirmKey = ""; persistCatalog("Deleted plan " + id); renderAll();
+      } else if (a === "open-coupon-form") { openCouponForm(); }
+      else if (a === "toggle-coupon") {
+        var cp = catalog.coupons.find(function (x) { return x.code === target.getAttribute("data-code"); });
+        if (cp) { cp.active = cp.active === false; persistCatalog("Toggled coupon " + cp.code); renderAll(); }
+      } else if (a === "del-coupon") {
+        var code = target.getAttribute("data-id") || target.getAttribute("data-code");
+        catalog.coupons = catalog.coupons.filter(function (x) { return x.code !== code; });
+        ui.pendingConfirmKey = ""; persistCatalog("Deleted coupon " + code); toast("Coupon deleted."); renderAll();
+      } else if (a === "gen-unlock-code") {
+        if (!Array.isArray(catalog.unlockCodes)) catalog.unlockCodes = [];
+        var nc = "PRO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+        catalog.unlockCodes.unshift({ code: nc, planId: "p_monthly", days: 30, disabled: false, createdAt: Date.now() });
+        persistCatalog("Generated unlock code " + nc);
+        toast("Code generated: " + nc, "ok"); renderAll();
+      } else if (a === "copy-str") {
+        copyText(target.getAttribute("data-val") || "", "Copied code!");
+      } else if (a === "pay-filter") {
+        ui.payFilter = target.getAttribute("data-val") || "pending"; renderMain();
+      } else if (a === "approve-pay" || a === "reject-pay") {
+        var pr = payments.find(function (x) { return x.id === id; });
+        if (!pr) return;
+        var approved = a === "approve-pay";
+        pr.status = approved ? "approved" : "rejected";
+        var plan = catalog.plans.find(function (x) { return x.id === pr.planId; });
+        var exp = Date.now() + ((plan && Number(plan.durationDays)) || 30) * 86400000;
+        pr.expiresAt = approved ? exp : 0;
+        saveLS(KEY_PAYMENTS, payments);
+        if (bc) bc.postMessage({ type: "PAYMENT_UPDATED", lookupKey: pr.lookupKey, status: pr.status, planId: pr.planId, expiresAt: pr.expiresAt });
+        if (fb.ready && fb.user) {
+          try {
+            await fb.fns.setDoc(fb.fns.doc(fb.db, "payment_requests", pr.id), pr, { merge: true });
+            if (pr.lookupKey) {
+              await fb.fns.setDoc(fb.fns.doc(fb.db, "payment_status", pr.lookupKey), { status: pr.status, planId: pr.planId, expiresAt: pr.expiresAt, updatedAt: Date.now() });
+            }
+          } catch (e) { toast("Updated locally; cloud sync error.", "err"); }
+        }
+        logAudit(approved ? "Approved Payment" : "Rejected Payment", pr.studentName + " (UTR " + pr.utr + ")");
+        toast(approved ? "Approved! Student Pass Pro activated." : "Request rejected.", approved ? "ok" : "");
+        renderAll();
+      } else if (a === "clear-fb") {
+        localStorage.removeItem(KEY_FB_OVERRIDE);
+        toast("Cleared saved config. Reloading...", "ok");
+        setTimeout(function () { location.reload(); }, 600);
+      } else if (a === "fb-signout") {
+        if (fb.authFns && fb.auth) await fb.authFns.signOut(fb.auth);
+        toast("Signed out.");
+      } else if (a === "copy-rules") {
+        var box = document.getElementById("rulesBox");
+        if (box) copyText(box.textContent, "Firestore Rules copied!");
+      } else if (a === "copy-snippet") {
+        var cfg = getActiveFbConfig();
+        if (cfg) copyText('<script id="insimple-config">\n  window.INSIMPLE_FIREBASE_CONFIG = ' + JSON.stringify(cfg, null, 2) + ';\n<\/script>', "Config snippet copied!");
+      }
+    });
+
+    document.addEventListener("input", function (ev) {
+      if (ev.target.id === "qSearchInp") {
+        ui.qSearch = ev.target.value;
+        var pos = ev.target.selectionStart;
+        renderMain();
+        var el = document.getElementById("qSearchInp");
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      } else if (ev.target.id === "rulesEmailInp") {
+        ownerCfg.ownerEmail = ev.target.value.trim();
+        saveLS(KEY_OWNER, ownerCfg);
+        var rb = document.getElementById("rulesBox");
+        if (rb) rb.textContent = generateFirestoreRules(ownerCfg.ownerEmail);
+      }
+    });
+
+    document.addEventListener("change", function (ev) {
+      if (ev.target.id === "qFilterSel") {
+        ui.qFilter = ev.target.value; renderMain();
+      } else if (ev.target.id === "importBackupFile" && ev.target.files && ev.target.files[0]) {
+        var rd = new FileReader();
+        rd.onload = function () {
+          try {
+            var d = JSON.parse(String(rd.result || "{}"));
+            if (d.catalog && d.catalog.questions && d.catalog.tests) catalog = d.catalog;
+            else if (d.questions && d.tests) catalog = d;
+            else throw new Error("Invalid format");
+            if (Array.isArray(d.payments)) { payments = d.payments; saveLS(KEY_PAYMENTS, payments); }
+            persistCatalog("Imported backup JSON");
+            toast("Backup restored!", "ok"); renderAll();
+          } catch (e) { toast("Invalid JSON file.", "err"); }
+        };
+        rd.readAsText(ev.target.files[0]);
+      }
+    });
+
+    document.addEventListener("submit", async function (ev) {
+      var form = ev.target;
+      ev.preventDefault();
+
+      if (form.id === "gateForm") {
+        var val = (form.querySelector("#gatePass").value || "").trim();
+        if (val === ownerCfg.passcode) {
+          ui.unlocked = true; renderGate();
+        } else {
+          toast("Wrong passcode. Default is admin123.", "err");
+        }
+      } else if (form.id === "brandingForm") {
+        var fd = new FormData(form);
+        catalog.branding = {
+          appName: fd.get("appName"),
+          primaryColor: fd.get("primaryColor"),
+          taglineEn: fd.get("taglineEn"),
+          taglineMr: fd.get("taglineMr"),
+          announcementEnabled: form.querySelector("[name='announcementEnabled']").checked,
+          announcementEn: fd.get("announcementEn"),
+          announcementMr: fd.get("announcementMr"),
+          announcementColor: fd.get("announcementColor")
+        };
+        catalog.settings.maintenanceMode = form.querySelector("[name='maintenanceMode']").checked;
+        catalog.settings.maintenanceMessage = fd.get("maintenanceMessage");
+        catalog.settings.adsEnabled = form.querySelector("[name='adsEnabled']").checked;
+        catalog.settings.supportEmail = fd.get("supportEmail");
+        catalog.settings.supportPhone = fd.get("supportPhone");
+        catalog.settings.adsenseNote = fd.get("adsenseNote");
+        catalog.featureFlags = {
+          passProLock: form.querySelector("[name='flag_passProLock']").checked,
+          bilingualToggle: form.querySelector("[name='flag_bilingualToggle']").checked,
+          leaderboard: form.querySelector("[name='flag_leaderboard']").checked,
+          currentAffairs: form.querySelector("[name='flag_currentAffairs']").checked,
+          coupons: form.querySelector("[name='flag_coupons']").checked,
+          manualUpi: true
+        };
+        persistCatalog("Updated branding & feature flags");
+        toast("Branding & Flags saved!", "ok");
+      } else if (form.id === "testForm") {
+        var tfd = new FormData(form);
+        var eid = form.getAttribute("data-edit-id");
+        var qids = [];
+        form.querySelectorAll("input[name='qids']:checked").forEach(function (c) { qids.push(c.value); });
+        var obj = {
+          id: eid || uid("t"),
+          titleEn: tfd.get("titleEn"), titleMr: tfd.get("titleMr"),
+          descEn: tfd.get("descEn"), descMr: tfd.get("descMr"),
+          exam: tfd.get("exam"),
+          durationMin: Number(tfd.get("durationMin")) || 15,
+          marksCorrect: Number(tfd.get("marksCorrect")) || 1,
+          marksWrong: Number(tfd.get("marksWrong")) || 0,
+          isPro: form.querySelector("[name='isPro']").checked,
+          published: form.querySelector("[name='published']").checked,
+          questionIds: qids
+        };
+        if (eid) catalog.tests = catalog.tests.map(function (x) { return x.id === eid ? obj : x; });
+        else catalog.tests.unshift(obj);
+        persistCatalog((eid ? "Edited" : "Created") + " test: " + obj.titleEn);
+        closeModal(); toast("Test saved!", "ok"); renderAll();
+      } else if (form.id === "qForm") {
+        var qfd = new FormData(form);
+        var qeid = form.getAttribute("data-edit-id");
+        var qobj = {
+          id: qeid || uid("q"),
+          exam: qfd.get("exam"), subject: qfd.get("subject"), difficulty: "Medium",
+          qEn: qfd.get("qEn"), qMr: qfd.get("qMr"),
+          optionsEn: [qfd.get("en_0"), qfd.get("en_1"), qfd.get("en_2"), qfd.get("en_3")],
+          optionsMr: [qfd.get("mr_0"), qfd.get("mr_1"), qfd.get("mr_2"), qfd.get("mr_3")],
+          answer: Number(qfd.get("answer")) || 0,
+          expEn: qfd.get("expEn"), expMr: qfd.get("expMr")
+        };
+        if (qeid) catalog.questions = catalog.questions.map(function (x) { return x.id === qeid ? qobj : x; });
+        else catalog.questions.unshift(qobj);
+        persistCatalog((qeid ? "Edited" : "Added") + " MCQ");
+        closeModal(); toast("MCQ saved!", "ok"); renderAll();
+      } else if (form.id === "bulkQForm") {
+        try {
+          var arr = JSON.parse(document.getElementById("bulkQText").value || "[]");
+          if (!Array.isArray(arr)) throw new Error("Must be a JSON array");
+          var added = 0;
+          arr.forEach(function (q) {
+            if (q && q.qEn && Array.isArray(q.optionsEn) && q.optionsEn.length === 4) {
+              q.id = q.id || uid("q");
+              q.answer = Number(q.answer) || 0;
+              catalog.questions.unshift(q);
+              added++;
+            }
+          });
+          persistCatalog("Bulk imported " + added + " MCQs");
+          closeModal(); toast("Imported " + added + " MCQs!", "ok"); renderAll();
+        } catch (e) { toast("Invalid JSON: " + e.message, "err"); }
+      } else if (form.id === "noteForm") {
+        var nfd = new FormData(form);
+        var neid = form.getAttribute("data-edit-id");
+        var nobj = {
+          id: neid || uid("n"), exam: nfd.get("exam"), subject: nfd.get("subject"),
+          titleEn: nfd.get("titleEn"), titleMr: nfd.get("titleMr"),
+          pdfUrl: nfd.get("pdfUrl"), contentEn: nfd.get("contentEn"), contentMr: nfd.get("contentMr"),
+          isPro: form.querySelector("[name='isPro']").checked,
+          published: form.querySelector("[name='published']").checked
+        };
+        if (neid) catalog.notes = catalog.notes.map(function (x) { return x.id === neid ? nobj : x; });
+        else catalog.notes.unshift(nobj);
+        persistCatalog((neid ? "Edited" : "Added") + " note");
+        closeModal(); toast("Note saved!", "ok"); renderAll();
+      } else if (form.id === "modForm") {
+        var mfd = new FormData(form);
+        var meid = form.getAttribute("data-edit-id");
+        if (!Array.isArray(catalog.customModules)) catalog.customModules = [];
+        var mobj = {
+          id: meid || uid("cm"), type: "custom", enabled: true, order: catalog.customModules.length + 1,
+          badgeEn: mfd.get("badgeEn"), badgeMr: mfd.get("badgeMr"),
+          titleEn: mfd.get("titleEn"), titleMr: mfd.get("titleMr"),
+          descEn: mfd.get("descEn"), descMr: mfd.get("descMr"),
+          ctaEn: mfd.get("ctaEn"), ctaMr: mfd.get("ctaMr") || mfd.get("ctaEn"), url: mfd.get("url")
+        };
+        if (meid) catalog.customModules = catalog.customModules.map(function (x) { return x.id === meid ? mobj : x; });
+        else catalog.customModules.push(mobj);
+        persistCatalog("Saved custom module");
+        closeModal(); toast("Custom module saved!", "ok"); renderAll();
+      } else if (form.id === "caForm") {
+        var cfd = new FormData(form);
+        var ceid = form.getAttribute("data-edit-id");
+        if (!Array.isArray(catalog.currentAffairs)) catalog.currentAffairs = [];
+        var cobj = {
+          id: ceid || uid("ca"), date: cfd.get("date"), exam: cfd.get("exam"),
+          titleEn: cfd.get("titleEn"), titleMr: cfd.get("titleMr"),
+          bodyEn: cfd.get("bodyEn"), bodyMr: cfd.get("bodyMr")
+        };
+        if (ceid) catalog.currentAffairs = catalog.currentAffairs.map(function (x) { return x.id === ceid ? cobj : x; });
+        else catalog.currentAffairs.unshift(cobj);
+        persistCatalog("Saved update");
+        closeModal(); toast("Update saved!", "ok"); renderAll();
+      } else if (form.id === "upiForm") {
+        var ufd = new FormData(form);
+        catalog.settings.upiId = ufd.get("upiId");
+        catalog.settings.upiPayeeName = ufd.get("upiPayeeName");
+        persistCatalog("Updated UPI details");
+        toast("UPI details saved!", "ok");
+      } else if (form.id === "planForm") {
+        var pfd = new FormData(form);
+        var peid = form.getAttribute("data-edit-id");
+        var pobj = {
+          id: peid || uid("p"), nameEn: pfd.get("nameEn"), nameMr: pfd.get("nameMr"),
+          price: Number(pfd.get("price")) || 0, mrp: Number(pfd.get("mrp")) || 0,
+          durationDays: Number(pfd.get("durationDays")) || 30,
+          featuresEn: String(pfd.get("featuresEn") || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean),
+          featuresMr: String(pfd.get("featuresMr") || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean),
+          popular: form.querySelector("[name='popular']").checked,
+          active: form.querySelector("[name='active']").checked
+        };
+        if (peid) catalog.plans = catalog.plans.map(function (x) { return x.id === peid ? pobj : x; });
+        else catalog.plans.push(pobj);
+        persistCatalog("Saved pricing plan");
+        closeModal(); toast("Plan saved!", "ok"); renderAll();
+      } else if (form.id === "couponForm") {
+        var cpfd = new FormData(form);
+        var code = String(cpfd.get("code") || "").trim().toUpperCase();
+        if (!code) return;
+        catalog.coupons.push({ code: code, type: cpfd.get("type"), value: Number(cpfd.get("value")) || 10, desc: cpfd.get("desc"), active: true });
+        persistCatalog("Added coupon " + code);
+        closeModal(); toast("Coupon added!", "ok"); renderAll();
+      } else if (form.id === "fbPasteForm") {
+        var parsed = parseFirebaseSnippet(document.getElementById("fbRawPaste").value || "");
+        if (!parsed) { toast("Could not find apiKey and projectId in pasted text.", "err"); return; }
+        saveLS(KEY_FB_OVERRIDE, parsed);
+        toast("Firebase config saved! Connecting...", "ok");
+        setTimeout(function () { location.reload(); }, 600);
+      } else if (form.id === "fbLoginForm") {
+        try {
+          var em = document.getElementById("fbEmail").value.trim();
+          var pw = document.getElementById("fbPass").value;
+          await fb.authFns.signInWithEmailAndPassword(fb.auth, em, pw);
+          toast("Signed in to Firebase!", "ok");
+        } catch (e) { toast("Login failed: " + (e.message || "Check email/password"), "err"); }
+      } else if (form.id === "passForm") {
+        ownerCfg.passcode = document.getElementById("newPassInp").value.trim();
+        saveLS(KEY_OWNER, ownerCfg);
+        logAudit("Security", "Updated local console passcode");
+        toast("Console passcode updated!", "ok");
+        form.reset();
+      }
+    });
+
+    /* ===== BOOT ===== */
+    renderGate();
+    initFirebase();
+  })();
+  </script>
+</body>
+</html>
